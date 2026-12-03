@@ -1,5 +1,5 @@
 export type Horizon = "inbox" | "soon" | "should" | "someday";
-export const DOMAINS = ["assets", "engineering", "health", "self", "trip"] as const;
+export const DOMAINS = ["assets", "engineering", "health", "self", "trip", "career", "works"] as const;
 export type Domain = (typeof DOMAINS)[number];
 
 export interface User {
