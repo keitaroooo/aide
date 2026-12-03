@@ -2,7 +2,7 @@ export type Horizon = "inbox" | "soon" | "should" | "someday";
 export type TaskStatus = "open" | "done";
 export type TaskSource = "manual" | "google_cal" | "google_tasks" | "github" | "md_list";
 /** GitHub label 相当。TODO / WANT のフィルタ用 */
-export const DOMAINS = ["assets", "engineering", "health", "self", "trip"] as const;
+export const DOMAINS = ["assets", "engineering", "health", "self", "trip", "career", "works"] as const;
 export type Domain = (typeof DOMAINS)[number];
 
 export interface Env {
