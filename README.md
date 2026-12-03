@@ -30,7 +30,7 @@
 
 | 軸 | 役割 |
 |----|------|
-| **label / domain** | `assets` · `engineering` · `health` · `self` · `trip`。複数選択。未選択はすべて |
+| **label / domain** | `assets` · `engineering` · `health` · `self` · `trip` · `career` · `works`。複数選択。未選択はすべて |
 | **priority** | 高 / 中 / 低。いまの見え方の中での並び（期限優先の次） |
 
 DB の `horizon` は内部キー。画面では TODO / WANT に畳む。「来週でいい」などと言うと `horizon` / `due_at` を更新する。
