@@ -73,7 +73,6 @@ export async function handleTasks(req: Request, env: Env, path: string): Promise
       notes?: string | null;
       horizon?: string;
       due_at?: string | null;
-      priority?: number;
       domain?: string | null;
       status?: "open" | "done";
     };
@@ -81,20 +80,11 @@ export async function handleTasks(req: Request, env: Env, path: string): Promise
     if (body.domain != null && body.domain !== "" && !isDomain(body.domain)) {
       return error("invalid domain");
     }
-    if (
-      body.priority !== undefined &&
-      body.priority !== 0 &&
-      body.priority !== 1 &&
-      body.priority !== 2
-    ) {
-      return error("invalid priority");
-    }
     const task = await updateTask(env.DB, user.id, taskId, {
       title: body.title,
       notes: body.notes,
       horizon: body.horizon as Horizon | undefined,
       due_at: body.due_at,
-      priority: body.priority,
       domain:
         body.domain === undefined
           ? undefined

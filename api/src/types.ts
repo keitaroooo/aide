@@ -36,8 +36,6 @@ export interface Task {
   notes: string | null;
   horizon: Horizon;
   due_at: string | null;
-  /** 0=低 1=中 2=高（ユーザー指定。AI は勝手に付けない） */
-  priority: number;
   /** assets / engineering / …。null は未分類 */
   domain: Domain | null;
   status: TaskStatus;

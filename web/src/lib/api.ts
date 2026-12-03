@@ -16,15 +16,11 @@ export interface Task {
   notes: string | null;
   horizon: Horizon;
   due_at: string | null;
-  /** 0=低 1=中 2=高 */
-  priority?: number;
   domain?: Domain | null;
   status: string;
   source: string;
   source_ref?: string | null;
 }
-
-export const PRIORITY_LABEL = ["低", "中", "高"] as const;
 
 export function domainOf(t: Task): Domain | null {
   if (t.domain && (DOMAINS as readonly string[]).includes(t.domain)) return t.domain;

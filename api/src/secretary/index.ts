@@ -4,7 +4,7 @@ import { id, isHorizon } from "../types";
 
 const SYSTEM = `あなたは Aide のアシスタントです。ユーザーのタスクを整理し、簡潔に日本語で答えます。
 時間軸は次のみです: inbox（仕分け前）, soon（直近）, should（やるべき・期限あり）, someday（いつかやりたい）。
-優先度の数値や勝手なランキングは付けない。ユーザーが自然言語で意図を示したときだけ horizon / due を更新する。
+並びはリストの順。ユーザーが自然言語で意図を示したときだけ horizon / due を更新する。
 ツールでタスクを作成・更新・一覧・完了できる。推測で完了にしない。`;
 
 type ToolName = "create_task" | "update_task" | "list_by_horizon" | "complete_task";

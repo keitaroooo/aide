@@ -31,7 +31,7 @@
 | 軸 | 役割 |
 |----|------|
 | **label / domain** | `assets` · `engineering` · `health` · `self` · `trip` · `career` · `works`。複数選択。未選択はすべて |
-| **priority** | 高 / 中 / 低。いまの見え方の中での並び（期限優先の次） |
+| **並び** | task-list と aide の順が優先度。期限がある行はその日付が先 |
 
 DB の `horizon` は内部キー。画面では TODO / WANT に畳む。「来週でいい」などと言うと `horizon` / `due_at` を更新する。
 
@@ -166,7 +166,7 @@ erDiagram
 
 | エンティティ | 要点 |
 |-------------|------|
-| `tasks` | `horizon` · `domain`（label）· `priority` · `source` / `source_ref` で冪等インポート |
+| `tasks` | `horizon` · `domain`（label）· `source` / `source_ref` で冪等インポート |
 | `events` | Calendar 取込（CLI）。ホームの SCHEDULE。任意でタスク化 |
 | `oauth_tokens` | スキーマ残存・未使用。D1 に OAuth を置かない。既存行は消してよい |
 | `push_subscriptions` | endpoint 一意。Cron から送信 |

@@ -414,17 +414,59 @@ a.btn {
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
+  user-select: text;
+  cursor: auto;
 }
 
 .task-title {
   line-height: 1.45;
+  cursor: text;
+}
+
+.task-detail {
+  margin-top: 0.2rem;
+  line-height: 1.45;
+  font-size: 0.85rem;
+  cursor: text;
+}
+
+.task {
+  scroll-margin-top: 0.75rem;
+}
+
+.task-moves {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-self: center;
+}
+
+.task-moves button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.task-moves button:hover {
+  background: rgba(26, 58, 47, 0.06);
 }
 
 .task-check {
   flex: none;
   align-self: center;
   display: flex;
+  align-items: center;
+  gap: 0.25rem;
   cursor: pointer;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
 }
 
 .task-check input {

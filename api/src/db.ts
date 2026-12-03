@@ -62,17 +62,12 @@ export async function listTasks(
     clauses.push("status = 'open'");
   }
   const sql = `SELECT * FROM tasks WHERE ${clauses.join(" AND ")}
-    ORDER BY CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at ASC,
-      priority DESC, updated_at DESC`;
+    ORDER BY CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at ASC, updated_at DESC`;
   const res = await db
     .prepare(sql)
     .bind(...binds)
     .all<Task>();
-  return (res.results ?? []).map(normalizeTask);
-}
-
-function normalizeTask(t: Task): Task {
-  return { ...t, priority: t.priority ?? 0 };
+  return res.results ?? [];
 }
 
 export async function getTask(db: D1Database, userId: string, taskId: string): Promise<Task | null> {
@@ -80,7 +75,7 @@ export async function getTask(db: D1Database, userId: string, taskId: string): P
     .prepare("SELECT * FROM tasks WHERE id = ? AND user_id = ?")
     .bind(taskId, userId)
     .first<Task>();
-  return row ? normalizeTask(row) : null;
+  return row;
 }
 
 export async function createTask(
@@ -102,8 +97,8 @@ export async function createTask(
   await db
     .prepare(
       `INSERT INTO tasks
-        (id, user_id, title, notes, horizon, due_at, priority, domain, status, source, source_ref, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?, 'open', ?, ?, ?, ?)`,
+        (id, user_id, title, notes, horizon, due_at, domain, status, source, source_ref, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)`,
     )
     .bind(
       input.id,
@@ -126,7 +121,7 @@ export async function updateTask(
   db: D1Database,
   userId: string,
   taskId: string,
-  patch: Partial<Pick<Task, "title" | "notes" | "horizon" | "due_at" | "priority" | "domain" | "status">>,
+  patch: Partial<Pick<Task, "title" | "notes" | "horizon" | "due_at" | "domain" | "status">>,
 ): Promise<Task | null> {
   const existing = await getTask(db, userId, taskId);
   if (!existing) return null;
@@ -140,14 +135,13 @@ export async function updateTask(
     notes,
     horizon: patch.horizon ?? existing.horizon,
     due_at: patch.due_at !== undefined ? patch.due_at : existing.due_at,
-    priority: patch.priority !== undefined ? patch.priority : (existing.priority ?? 0),
     domain,
     status: patch.status ?? existing.status,
   };
   const updated_at = new Date().toISOString();
   await db
     .prepare(
-      `UPDATE tasks SET title = ?, notes = ?, horizon = ?, due_at = ?, priority = ?, domain = ?, status = ?, updated_at = ?
+      `UPDATE tasks SET title = ?, notes = ?, horizon = ?, due_at = ?, domain = ?, status = ?, updated_at = ?
        WHERE id = ? AND user_id = ?`,
     )
     .bind(
@@ -155,7 +149,6 @@ export async function updateTask(
       next.notes,
       next.horizon,
       next.due_at,
-      next.priority,
       next.domain,
       next.status,
       updated_at,

@@ -1,21 +1,25 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   client,
   DOMAINS,
   domainOf,
-  PRIORITY_LABEL,
   type Domain,
   type Horizon,
   type Task,
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { AIDE_ROLE } from "../lib/principle";
-
-function priorityOf(t: Task): number {
-  const p = t.priority ?? 1;
-  return p < 0 ? 0 : p > 2 ? 2 : p;
-}
+import {
+  applyOrds,
+  beforeTitleIn,
+  columnOf,
+  detailOf,
+  dueOf,
+  compareDue,
+  moveToColumn,
+  type Place,
+} from "../organize";
 
 type CalEvent = { id: string; title: string; start_at: string | null; day?: string };
 
@@ -68,9 +72,6 @@ function sortTasks(a: Task, b: Task): number {
   if (a.due_at && b.due_at && a.due_at !== b.due_at) {
     return a.due_at < b.due_at ? -1 : 1;
   }
-  const ap = priorityOf(a);
-  const bp = priorityOf(b);
-  if (ap !== bp) return bp - ap;
   return 0;
 }
 
@@ -83,15 +84,13 @@ function byDomain(tasks: Task[], labels: readonly Domain[]): Task[] {
 }
 
 function isInProgress(t: Task): boolean {
-  const notes = t.notes ?? "";
-  if (/(?:^|\s)place=(?:TODO|WANT)(?:\s|$)/.test(notes)) return false;
-  return /(?:^|\s)kind=task(?:\s|$)/.test(notes) || /(?:^|\s)status=In progress(?:\s|$)/.test(notes);
+  return columnOf(t) === "In Progress";
 }
 
 const DOMAIN_ORDER = ["assets", "engineering", "health", "self", "trip", "career", "works"];
 
 function ordOf(t: Task): number | null {
-  const m = (t.notes ?? "").match(/(?:^|\s)ord=(\d+)/);
+  const m = (t.notes ?? "").match(/(?:^|\s)ord=(-?\d+)/);
   return m ? Number(m[1]) : null;
 }
 
@@ -105,6 +104,8 @@ function fileOf(t: Task): string {
 
 function sortSection(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => {
+    const byDue = compareDue(a, b);
+    if (byDue !== 0) return byDue;
     const ao = ordOf(a);
     const bo = ordOf(b);
     if (ao != null && bo != null) {
@@ -121,8 +122,6 @@ function sortSection(tasks: Task[]): Task[] {
   });
 }
 
-type Place = "In Progress" | "TODO" | "WANT";
-
 const PLACE_TONE: Record<Place, string> = {
   "In Progress": "place-progress",
   TODO: "place-todo",
@@ -138,6 +137,7 @@ function TaskList({
   tone,
   extra,
   drag,
+  onMove,
 }: {
   title: string;
   tasks: Task[];
@@ -146,6 +146,7 @@ function TaskList({
   completingId?: string | null;
   tone: string;
   extra?: ReactNode;
+  onMove?: (task: Task, place: Place) => void;
   drag?: {
     overBeforeId: string | null;
     hot: boolean;
@@ -183,17 +184,25 @@ function TaskList({
       {drag?.hot && <p className="drop-hint">ここに置く</p>}
       {tasks.length === 0 && !drag?.hot && <p className="muted">{empty}</p>}
       {tasks.map((t) => {
-        const p = priorityOf(t);
         const d = domainKey(t);
         return (
           <div
             className={`task${drag ? " task-draggable" : ""}${drag?.overBeforeId === t.id ? " task-over" : ""}${drag?.draggingId === t.id ? " task-lift" : ""}`}
             key={t.id}
+            data-task-id={t.id}
             draggable={Boolean(drag)}
+            onMouseDown={
+              drag
+                ? (e) => {
+                    const onText = (e.target as HTMLElement).closest(".task-main");
+                    e.currentTarget.draggable = !onText;
+                  }
+                : undefined
+            }
             onDragStart={
               drag
                 ? (e) => {
-                    if ((e.target as HTMLElement).closest("input, label, button")) {
+                    if ((e.target as HTMLElement).closest("input, label, button, .task-main")) {
                       e.preventDefault();
                       return;
                     }
@@ -225,11 +234,31 @@ function TaskList({
           >
             <div className="task-main">
               <div className="task-title">{t.title}</div>
+              {detailOf(t.notes) && <div className="task-detail">{detailOf(t.notes)}</div>}
               <div className="muted">
-                {d || "—"} {PRIORITY_LABEL[p]}
-                {t.due_at ? ` · 期限 ${t.due_at.slice(0, 10)}` : ""}
+                {d || "—"}
+                {dueOf(t) ? ` · 期限 ${dueOf(t)}` : ""}
               </div>
             </div>
+            {onMove && (
+              <div className="task-moves">
+                {title !== "In Progress" && (
+                  <button type="button" onClick={() => onMove(t, "In Progress")}>
+                    In Progress
+                  </button>
+                )}
+                {title !== "TODO" && (
+                  <button type="button" onClick={() => onMove(t, "TODO")}>
+                    TODO
+                  </button>
+                )}
+                {title !== "WANT" && (
+                  <button type="button" onClick={() => onMove(t, "WANT")}>
+                    WANT
+                  </button>
+                )}
+              </div>
+            )}
             {onComplete && (
               <label className="task-check">
                 <input
@@ -238,6 +267,7 @@ function TaskList({
                   disabled={completingId === t.id}
                   onChange={() => onComplete(t)}
                 />
+                <span>完了</span>
               </label>
             )}
           </div>
@@ -265,6 +295,8 @@ export function HomePage() {
   const [adding, setAdding] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ place: Place; beforeId: string | null } | null>(null);
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const saveChain = useRef(Promise.resolve());
   const local = import.meta.env.DEV;
 
   async function loadHome() {
@@ -281,6 +313,81 @@ export function HomePage() {
   useEffect(() => {
     void loadHome();
   }, []);
+
+  useEffect(() => {
+    if (!scrollTo) return;
+    const id = scrollTo;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(`[data-task-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+      setScrollTo(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [scrollTo, inbox, soon, should, someday]);
+
+  function buckets() {
+    return { inbox, soon, should, someday };
+  }
+
+  function columnFrom(
+    source: { inbox: Task[]; soon: Task[]; should: Task[]; someday: Task[] },
+    place: Place,
+  ): Task[] {
+    if (place === "WANT") return sortSection(byDomain(source.someday, labels));
+    const rows = [...source.inbox, ...source.should, ...source.soon].filter((task) =>
+      place === "In Progress" ? isInProgress(task) : !isInProgress(task),
+    );
+    return sortSection(byDomain(rows, labels));
+  }
+
+  function persistMove(task: Task, section: Place, before: string) {
+    saveChain.current = saveChain.current.then(async () => {
+      try {
+        const res = await fetch("/__local/move", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            source_ref: task.source_ref ?? "",
+            title: task.title,
+            notes: task.notes ?? "",
+            section,
+            before_title: before,
+          }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          matched?: boolean;
+          moved?: boolean;
+          error?: string;
+          items?: Array<{
+            title: string;
+            source_ref: string;
+            done?: boolean;
+            notes: string;
+            horizon: Horizon;
+          }>;
+        };
+        if (!res.ok || !body.matched) throw new Error(body.error || "移動できなかった");
+        if (body.moved && body.items?.length) await client.importMdLists(body.items);
+      } catch (err) {
+        setNotice(err instanceof Error ? err.message : "移動できなかった");
+        await loadHome();
+      }
+    });
+  }
+
+  function commit(next: { inbox: Task[]; soon: Task[]; should: Task[]; someday: Task[] }) {
+    setInbox(next.inbox);
+    setSoon(next.soon);
+    setShould(next.should);
+    setSomeday(next.someday);
+  }
+
+  function moveColumn(task: Task, place: Place) {
+    const next = moveToColumn(buckets(), task.id, place);
+    if (!next) return;
+    commit(next);
+    setScrollTo(task.id);
+    persistMove(task, place, beforeTitleIn(columnFrom(next, place), task.id));
+  }
 
   useEffect(() => {
     if (!searchParams.has("error")) return;
@@ -400,6 +507,17 @@ export function HomePage() {
     const idx = beforeId ? target.findIndex((t) => t.id === beforeId) : target.length;
     const insertAt = idx < 0 ? target.length : idx;
     const next = [...target.slice(0, insertAt), task, ...target.slice(insertAt)];
+    if (local && columnOf(task) !== place) {
+      moveColumn(task, place);
+      return;
+    }
+    if (local && columnOf(task) === place) {
+      const ords = new Map(next.map((row, index) => [row.id, index]));
+      commit(applyOrds(buckets(), ords));
+      if (insertAt === 0) setScrollTo(task.id);
+      persistMove(task, place, beforeTitleIn(next, task.id));
+      return;
+    }
     const file = fileOf(task);
     const before = file.endsWith("task-list.md")
       ? next.slice(insertAt + 1).find((t) => fileOf(t) === file)
@@ -489,6 +607,7 @@ export function HomePage() {
         completingId={completingId}
         tone={PLACE_TONE["In Progress"]}
         drag={placeDrag("In Progress")}
+        onMove={local ? moveColumn : undefined}
       />
 
       <TaskList
@@ -499,6 +618,7 @@ export function HomePage() {
         completingId={completingId}
         tone={PLACE_TONE.TODO}
         drag={placeDrag("TODO")}
+        onMove={local ? moveColumn : undefined}
         extra={
           local ? (
             labels.length === 1 ? (
@@ -536,6 +656,7 @@ export function HomePage() {
         completingId={completingId}
         tone={PLACE_TONE.WANT}
         drag={placeDrag("WANT")}
+        onMove={local ? moveColumn : undefined}
       />
 
       <section className="card stack">
