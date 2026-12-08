@@ -2,7 +2,7 @@
 
 ## いま
 
-一旦の入力は Slack と Google カレンダーのみ。aide は読み取り専用（**TODO / WANT / SCHEDULE**。label で絞る）。SCHEDULE は Google カレンダーから完全移行できたら 2 番目。
+一旦の入力は Slack と Google カレンダーのみ。Google Maps はカレンダーと同型の将来入口（MCP 未接続でもその前提）。aide は読み取り専用（**TODO / WANT / SCHEDULE**。label で絞る）。SCHEDULE は Google カレンダーから完全移行できたら 2 番目。
 
 - セットアップと連携はローカル（PC の CLI）。OAuth トークンは D1 に置かない。将来はアプリで連携してセットアップ
 - 認証は一旦個人用のみ。本番は Access のメール認証。ローカルは登録メール。将来は登録してユーザーごとのマイページ

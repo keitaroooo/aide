@@ -8,7 +8,7 @@
 
 ## 1. 原則
 
-- **普段のタスク管理は Aide と Muse** — 入力は Aide / Muse が主でタスク一覧を更新。Slack（メモは一方通行）と Google カレンダー（予定は当面こちら）も入口。着手タスクの対話はボード（PC の Aide）。`/tasks/:id/board`（`web/src/lib/principle.ts`）
+- **普段のタスク管理は Aide と Muse** — 入力は Aide / Muse が主でタスク一覧を更新。Slack（メモは一方通行）も入口。**Google カレンダー**（予定は当面こちら。うまくいけば Aide）と **Google Maps**（行きたい場所・ご飯など。将来の入口）は同型の外部 UI — Aide で足りれば個人用途は薄くし、残すなら共有用。着手タスクの対話はボード（PC の Aide）。`/tasks/:id/board`（`web/src/lib/principle.ts`）
 - **ボード履歴の正本はリポのファイル** — ローカル dev では `tasks/<stem>.board.jsonl`（`tasks/*.md` の隣）。タスク内容・ボード履歴の正本は D1 ではなく keitaro-yamaguchi の `task-list` / `tasks` / `knowledge`
 - **いま何をすべきか** — 画面は読み取り専用。一旦の入力は Slack と Google カレンダーのみ。勝手な優先順位は付けない
 - **単体で動く** — 未連携でも一覧は見られる。**いまの入力は Slack と Google カレンダーのみ。画面は読み取り専用。** 取込はローカルの CLI（OAuth トークンを D1 に置かない）。将来はアプリで連携してセットアップできればよい
@@ -19,6 +19,8 @@
 ## 2. ホームの見え方
 
 ホームは **In Progress / TODO / WANT / SCHEDULE**。label（GitHub 相当）で絞る。Google カレンダーから完全移行できたら SCHEDULE を2番目（TODO / SCHEDULE / WANT）にする。
+
+Google カレンダー · Google Maps は上記と同じ位置づけ（外部 UI）。予定は当面カレンダー、Maps は将来入口（MCP 未接続でもその前提）。ホームに Maps 用の列は置かない。
 
 公開 URL は読み取り専用。ローカル（`npm run dev`）の一覧は keitaro-yamaguchi の md（`home_from_md_for_aide.py` · `/__local/home`）が正本で、D1 の `/api/home` は予定などだけ拾う。各行の右の完了チェックは `task-list.md` を `[x]` に、`tasks/*.md` を `status: done` にする。本番は Cloudflare の Git 連携。Pages `aide` は root `web`、build `npm run build`、output `dist`。Worker `aide-api` は root `api`、deploy `npx wrangler d1 migrations apply aide --remote && npx wrangler deploy`。本番ブランチは main。GitHub Actions の secret は使わない。
 
