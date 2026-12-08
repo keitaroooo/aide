@@ -458,10 +458,13 @@ a.btn {
   line-height: 1.35;
 }
 
-.task-progress-hint {
+.task-status-hint {
   margin-top: 0.15rem;
   line-height: 1.4;
   font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
 }
 
 .task-work-chat {

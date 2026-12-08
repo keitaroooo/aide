@@ -110,10 +110,19 @@ function isInProgress(t: Task): boolean {
   return columnOf(t) === "In Progress";
 }
 
-function taskProgressHint(t: Task): string | null {
-  const raw = (t.next_step ?? t.last_progress ?? "").trim();
-  if (!raw) return null;
-  return raw.length > 120 ? `${raw.slice(0, 119)}…` : raw;
+const STATUS_TRUNCATE = 100;
+
+function truncateStatus(text: string, max = STATUS_TRUNCATE): string {
+  const raw = text.trim();
+  if (!raw) return "";
+  return raw.length > max ? `${raw.slice(0, max - 1)}…` : raw;
+}
+
+function taskStatusLines(t: Task): { current: string; next: string } {
+  return {
+    current: truncateStatus(t.last_progress ?? ""),
+    next: truncateStatus(t.next_step ?? ""),
+  };
 }
 
 const DOMAIN_ORDER = ["assets", "engineering", "health", "self", "trip", "career", "works"];
@@ -255,7 +264,7 @@ function TaskList({
       {bodyOpen &&
         tasks.map((t) => {
         const d = domainKey(t);
-        const progressHint = taskProgressHint(t);
+        const { current: statusCurrent, next: statusNext } = taskStatusLines(t);
         return (
           <div
             className={`task${drag ? " task-draggable" : ""}${drag?.overBeforeId === t.id ? " task-over" : ""}${drag?.draggingId === t.id ? " task-lift" : ""}`}
@@ -334,7 +343,12 @@ function TaskList({
                   </span>
                 )}
               </div>
-              {progressHint && <div className="task-progress-hint muted">{progressHint}</div>}
+              {(statusCurrent || statusNext) && (
+                <div className="task-status-hint muted">
+                  {statusCurrent && <div>現状: {statusCurrent}</div>}
+                  {statusNext && <div>次の 1 手: {statusNext}</div>}
+                </div>
+              )}
               {t.work_chat?.trim() && (
                 <div className="task-work-chat muted">Cursor: {t.work_chat.trim()}</div>
               )}

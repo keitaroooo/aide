@@ -94,21 +94,26 @@
   padding: 0;
 }
 
-.board-task-next {
+.board-task-meta {
   margin: 0;
   line-height: 1.45;
   font-size: 0.9rem;
 }
 
-.board-task-next--canvas {
+.board-task-meta--canvas {
   width: min(100%, 34rem);
   align-self: center;
   padding: 0.25rem 0.35rem 0.15rem;
 }
 
-.board-task-next-label {
+.board-task-meta-label {
   color: var(--ink-soft);
   margin-right: 0.35rem;
+}
+
+.board-history-more--quiet {
+  font-size: 0.78rem;
+  opacity: 0.75;
 }
 
 .board-work-chat {

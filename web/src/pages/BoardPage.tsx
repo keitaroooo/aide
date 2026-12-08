@@ -82,8 +82,6 @@ function dropThinkingSticky(cur: BoardMessage[], tempAsstId: string): BoardMessa
 /** Even count so user/assistant pairs stay aligned in the default window. */
 const MAIN_HISTORY_CHUNK = 12;
 const DIG_HISTORY_CHUNK = 10;
-const PROGRESS_VISIBLE_CHUNK = MAIN_HISTORY_CHUNK;
-
 function expandOlderChunk(
   setVisible: React.Dispatch<React.SetStateAction<number>>,
   chunk: number,
@@ -147,7 +145,7 @@ export function BoardPage() {
   const [digVisibleCount, setDigVisibleCount] = useState(DIG_HISTORY_CHUNK);
   const [taskNextStep, setTaskNextStep] = useState("");
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
-  const [progressVisibleCount, setProgressVisibleCount] = useState(PROGRESS_VISIBLE_CHUNK);
+  const [progressHistoryOpen, setProgressHistoryOpen] = useState(false);
   const [taskWorkChat, setTaskWorkChat] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
@@ -262,7 +260,7 @@ export function BoardPage() {
   useEffect(() => {
     setMainVisibleCount(MAIN_HISTORY_CHUNK);
     setDigVisibleCount(DIG_HISTORY_CHUNK);
-    setProgressVisibleCount(PROGRESS_VISIBLE_CHUNK);
+    setProgressHistoryOpen(false);
   }, [taskId]);
 
   useEffect(() => {
@@ -560,13 +558,10 @@ export function BoardPage() {
   const visibleDigMessages =
     digHiddenCount > 0 ? digMessages.slice(-digVisibleCount) : digMessages;
   const metaDetail = task ? detailOf(task.notes) : "";
-  // API / tasks/*.md store 経過 newest-first; display oldest→newest (newest near the thread).
-  const progressHiddenCount = Math.max(0, taskProgress.length - progressVisibleCount);
-  const visibleProgressNewestFirst =
-    progressHiddenCount > 0 ? taskProgress.slice(0, progressVisibleCount) : taskProgress;
-  const visibleProgress = [...visibleProgressNewestFirst].reverse();
+  const currentProgress = (taskProgress[0] ?? "").trim();
+  const olderProgress = taskProgress.slice(1).filter((line) => line.trim());
   const showWorkChat = localBoard && taskWorkChat.length > 0;
-  const showProgress = localBoard && taskProgress.length > 0;
+  const showCurrentProgress = localBoard && currentProgress.length > 0;
   const showNextStep = localBoard && taskNextStep.length > 0;
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
@@ -622,25 +617,18 @@ export function BoardPage() {
       <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
         <section className="board-canvas" ref={mainCanvasRef} aria-label="本筋">
           <div className="board-main-flow">
-            {showProgress && (
-              <div className="board-progress-flow" aria-label="経過">
-                {progressHiddenCount > 0 && (
-                  <button
-                    type="button"
-                    className="board-history-more linkish"
-                    onClick={() =>
-                      expandOlderChunk(
-                        setProgressVisibleCount,
-                        PROGRESS_VISIBLE_CHUNK,
-                        taskProgress.length,
-                        mainCanvasRef.current,
-                      )
-                    }
-                  >
-                    以前を見る
-                  </button>
-                )}
-                {visibleProgress.map((line, i) => (
+            {localBoard && olderProgress.length > 0 && !progressHistoryOpen && (
+              <button
+                type="button"
+                className="board-history-more board-history-more--quiet linkish"
+                onClick={() => setProgressHistoryOpen(true)}
+              >
+                経過をさかのぼる
+              </button>
+            )}
+            {progressHistoryOpen && olderProgress.length > 0 && (
+              <div className="board-progress-flow" aria-label="以前の経過">
+                {[...olderProgress].reverse().map((line, i) => (
                   <article
                     key={`${i}-${line.slice(0, 32)}`}
                     className="board-sticky board-sticky--progress"
@@ -650,9 +638,14 @@ export function BoardPage() {
                 ))}
               </div>
             )}
+            {showCurrentProgress && (
+              <p className="board-task-meta board-task-meta--canvas">
+                <span className="board-task-meta-label">現状</span> {currentProgress}
+              </p>
+            )}
             {showNextStep && (
-              <p className="board-task-next board-task-next--canvas">
-                <span className="board-task-next-label">次の 1 手</span> {taskNextStep}
+              <p className="board-task-meta board-task-meta--canvas">
+                <span className="board-task-meta-label">次の 1 手</span> {taskNextStep}
               </p>
             )}
             {mainHiddenCount > 0 && (
