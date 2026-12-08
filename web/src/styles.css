@@ -369,6 +369,22 @@ a.btn {
   margin-bottom: 0.35rem;
 }
 
+.place-head-toggle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
 .place-count {
   font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
