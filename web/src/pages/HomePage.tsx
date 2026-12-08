@@ -179,7 +179,8 @@ const PLACE_TONE: Record<Place, string> = {
   WANT: "place-want",
 };
 
-const LS_HOME_PROGRESS_COLLAPSED = "aide.home.progressCollapsed";
+const LS_HOME_IN_PROGRESS_COLLAPSED = "aide.home.inProgressCollapsed";
+const LS_HOME_IN_PROGRESS_COLLAPSED_LEGACY = "aide.home.progressCollapsed";
 const LS_HOME_TODO_COLLAPSED = "aide.home.todoCollapsed";
 const LS_HOME_WANT_COLLAPSED = "aide.home.wantCollapsed";
 const LS_HOME_LIST_COLLAPSED = "aide.home.listCollapsed";
@@ -200,6 +201,30 @@ function writeCollapsed(key: string, collapsed: boolean): void {
   }
 }
 
+function readInProgressCollapsed(): boolean {
+  try {
+    const v = localStorage.getItem(LS_HOME_IN_PROGRESS_COLLAPSED);
+    if (v !== null) return v === "1";
+    const legacy = localStorage.getItem(LS_HOME_IN_PROGRESS_COLLAPSED_LEGACY);
+    if (legacy !== null) return legacy === "1";
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+function isTasksMdFile(file: string): boolean {
+  return /\/tasks\/[^/]+\.md$/i.test(file);
+}
+
+function homeCursorLine(task: Task, place?: Place): string | null {
+  const chat = task.work_chat?.trim();
+  if (chat) return chat;
+  if (place !== "In Progress") return null;
+  const file = fileOf(task);
+  return isTasksMdFile(file) ? "（未設定）" : null;
+}
+
 function TaskList({
   title,
   tasks,
@@ -207,6 +232,7 @@ function TaskList({
   onComplete,
   completingId,
   tone,
+  place,
   extra,
   drag,
   onBoardOpen,
@@ -220,6 +246,7 @@ function TaskList({
   onComplete?: (task: Task) => void;
   completingId?: string | null;
   tone: string;
+  place?: Place;
   extra?: ReactNode;
   onBoardOpen?: (task: Task) => void;
   taskFileMap?: TaskFileResolveMap;
@@ -281,6 +308,7 @@ function TaskList({
       {bodyOpen &&
         tasks.map((t) => {
         const d = domainKey(t);
+        const cursorLine = homeCursorLine(t, place);
         const { current: statusCurrent, next: statusNext } = taskStatusLines(t);
         const statusResolve = taskFileMap
           ? { map: taskFileMap, contextFile: fileOf(t) || undefined }
@@ -363,8 +391,8 @@ function TaskList({
                   </span>
                 )}
               </div>
-              {t.work_chat?.trim() && (
-                <p className="task-work-chat muted">Cursor · {t.work_chat.trim()}</p>
+              {cursorLine && (
+                <p className="task-work-chat muted">Cursor · {cursorLine}</p>
               )}
               {(statusCurrent || statusNext) && (
                 <div className="task-status-block" aria-label="進捗">
@@ -484,9 +512,7 @@ export function HomePage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ place: Place; beforeId: string | null } | null>(null);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
-  const [progressCollapsed, setProgressCollapsed] = useState(() =>
-    readCollapsed(LS_HOME_PROGRESS_COLLAPSED),
-  );
+  const [inProgressCollapsed, setInProgressCollapsed] = useState(readInProgressCollapsed);
   const [todoCollapsed, setTodoCollapsed] = useState(() => readCollapsed(LS_HOME_TODO_COLLAPSED));
   const [wantCollapsed, setWantCollapsed] = useState(() => readCollapsed(LS_HOME_WANT_COLLAPSED));
   const [listCollapsed, setListCollapsed] = useState(() => readCollapsed(LS_HOME_LIST_COLLAPSED));
@@ -922,15 +948,16 @@ export function HomePage() {
         onComplete={local ? completeTask : undefined}
         completingId={completingId}
         tone={PLACE_TONE["In Progress"]}
-        collapsed={progressCollapsed}
+        place="In Progress"
+        collapsed={inProgressCollapsed}
         onToggleCollapsed={() =>
-          setProgressCollapsed((cur) => {
+          setInProgressCollapsed((cur) => {
             const next = !cur;
-            writeCollapsed(LS_HOME_PROGRESS_COLLAPSED, next);
+            writeCollapsed(LS_HOME_IN_PROGRESS_COLLAPSED, next);
             return next;
           })
         }
-        drag={progressCollapsed ? undefined : placeDrag("In Progress")}
+        drag={inProgressCollapsed ? undefined : placeDrag("In Progress")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
         taskFileMap={taskFileMap}
       />
