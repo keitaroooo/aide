@@ -12,6 +12,7 @@ import {
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { BoardMessageBody } from "../lib/boardMessageBody";
+import { buildTaskFileResolveMap, type TaskFileResolveMap } from "../lib/taskFileResolve";
 import { AIDE_ROLE } from "../lib/principle";
 import {
   applyOrds,
@@ -208,6 +209,7 @@ function TaskList({
   extra,
   drag,
   onBoardOpen,
+  taskFileMap,
   collapsed,
   onToggleCollapsed,
 }: {
@@ -219,6 +221,7 @@ function TaskList({
   tone: string;
   extra?: ReactNode;
   onBoardOpen?: (task: Task) => void;
+  taskFileMap?: TaskFileResolveMap;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   drag?: {
@@ -278,6 +281,9 @@ function TaskList({
         tasks.map((t) => {
         const d = domainKey(t);
         const { current: statusCurrent, next: statusNext } = taskStatusLines(t);
+        const statusResolve = taskFileMap
+          ? { map: taskFileMap, contextFile: fileOf(t) || undefined }
+          : undefined;
         return (
           <div
             className={`task${drag ? " task-draggable" : ""}${drag?.overBeforeId === t.id ? " task-over" : ""}${drag?.draggingId === t.id ? " task-lift" : ""}`}
@@ -365,7 +371,7 @@ function TaskList({
                     <div className="task-status-row">
                       <span className="task-status-label">現状</span>
                       <div className="task-status-value">
-                        <BoardMessageBody content={statusCurrent} />
+                        <BoardMessageBody content={statusCurrent} resolve={statusResolve} />
                       </div>
                     </div>
                   )}
@@ -373,7 +379,7 @@ function TaskList({
                     <div className="task-status-row">
                       <span className="task-status-label">次の 1 手</span>
                       <div className="task-status-value">
-                        <BoardMessageBody content={statusNext} />
+                        <BoardMessageBody content={statusNext} resolve={statusResolve} />
                       </div>
                     </div>
                   )}
@@ -480,6 +486,11 @@ export function HomePage() {
   const [catalog, setCatalog] = useState<CatalogGroup[]>([]);
   const saveChain = useRef(Promise.resolve());
   const local = import.meta.env.DEV;
+
+  const taskFileMap = useMemo(
+    () => buildTaskFileResolveMap([...inbox, ...soon, ...should, ...someday]),
+    [inbox, soon, should, someday],
+  );
 
   async function loadHome() {
     if (local) {
@@ -904,6 +915,7 @@ export function HomePage() {
         tone={PLACE_TONE["In Progress"]}
         drag={placeDrag("In Progress")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
+        taskFileMap={taskFileMap}
       />
 
       <TaskList
@@ -923,6 +935,7 @@ export function HomePage() {
         }
         drag={todoCollapsed ? undefined : placeDrag("TODO")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
+        taskFileMap={taskFileMap}
         extra={
           local ? (
             labels.length === 1 ? (
@@ -968,6 +981,7 @@ export function HomePage() {
           })
         }
         drag={wantCollapsed ? undefined : placeDrag("WANT")}
+        taskFileMap={taskFileMap}
       />
 
       <CatalogListSection

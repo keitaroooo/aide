@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { detailOf } from "../organize";
+import { detailOf, fileOf } from "../organize";
 import { client, type Task } from "../lib/api";
 import {
   notifyBoardReply,
   prepareBoardReplyNotification,
 } from "../lib/boardNotify";
-import { isInProgressTask, loadHomeBuckets, openTasks } from "../lib/homeTasks";
+import { allHomeTasks, isInProgressTask, loadHomeBuckets, openTasks } from "../lib/homeTasks";
 import type { Horizon } from "../lib/api";
 import {
   localAppendProgress,
@@ -17,7 +17,11 @@ import {
   usesLocalFileBoard,
 } from "../lib/localBoard";
 import "./board.css";
-import { BoardMessageBody } from "../lib/boardMessageBody";
+import { BoardMessageBody, resolvedTaskLinksInText } from "../lib/boardMessageBody";
+import {
+  buildTaskFileResolveMap,
+  type TaskFileResolveMap,
+} from "../lib/taskFileResolve";
 import { promoteToInProgressPatch, shouldPromoteOnFirstMain } from "../lib/promote";
 
 type BoardMessage = LocalBoardMessage;
@@ -146,6 +150,7 @@ export function BoardPage() {
   const [taskNextStep, setTaskNextStep] = useState("");
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
   const [taskWorkChat, setTaskWorkChat] = useState("");
+  const [taskFileMap, setTaskFileMap] = useState<TaskFileResolveMap>({});
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
@@ -237,6 +242,7 @@ export function BoardPage() {
     void loadHomeBuckets()
       .then((buckets) => {
         if (cancelled) return;
+        setTaskFileMap(buildTaskFileResolveMap(allHomeTasks(buckets)));
         const list = openTasks(buckets)
           .filter((t) => isInProgressTask(t) && t.id !== taskId)
           .sort((a, b) => a.title.localeCompare(b.title, "ja"));
@@ -565,7 +571,30 @@ export function BoardPage() {
     ""
   ).trim();
   const showWorkChat = workChat.length > 0;
-  const showTaskStatus = showWorkChat || showCurrentProgress || showNextStep;
+  const boardFileResolve = useMemo(() => {
+    if (Object.keys(taskFileMap).length === 0) return undefined;
+    const contextFile = task ? fileOf(task.notes) : "";
+    return {
+      map: taskFileMap,
+      contextFile: contextFile || undefined,
+    };
+  }, [taskFileMap, task?.notes]);
+  const statusRelatedLinks = useMemo(() => {
+    if (!boardFileResolve) return [];
+    const merged = [
+      ...resolvedTaskLinksInText(currentProgress, boardFileResolve),
+      ...resolvedTaskLinksInText(taskNextStep, boardFileResolve),
+    ];
+    const seen = new Set<string>();
+    return merged.filter((link) => {
+      if (seen.has(link.id)) return false;
+      seen.add(link.id);
+      return true;
+    });
+  }, [boardFileResolve, currentProgress, taskNextStep]);
+  const showRelated = statusRelatedLinks.length > 0;
+  const showTaskStatus =
+    showWorkChat || showCurrentProgress || showNextStep || showRelated;
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -588,7 +617,7 @@ export function BoardPage() {
             <div className="task-status-row">
               <span className="task-status-label">現状</span>
               <div className="task-status-value">
-                <BoardMessageBody content={currentProgress} />
+                <BoardMessageBody content={currentProgress} resolve={boardFileResolve} />
               </div>
             </div>
           )}
@@ -596,8 +625,24 @@ export function BoardPage() {
             <div className="task-status-row">
               <span className="task-status-label">次の 1 手</span>
               <div className="task-status-value">
-                <BoardMessageBody content={taskNextStep} />
+                <BoardMessageBody content={taskNextStep} resolve={boardFileResolve} />
               </div>
+            </div>
+          )}
+          {showRelated && (
+            <div className="task-status-row task-status-row--related">
+              <span className="task-status-label">関連</span>
+              <span className="task-status-related">
+                {statusRelatedLinks.map((link) => (
+                  <Link
+                    key={link.id}
+                    className="board-msg-link board-msg-link--task"
+                    to={`/tasks/${link.id}/board`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </span>
             </div>
           )}
         </section>
@@ -673,7 +718,7 @@ export function BoardPage() {
                     )}
                   </div>
                 ) : (
-                  <BoardMessageBody content={m.content} />
+                  <BoardMessageBody content={m.content} resolve={boardFileResolve} />
                 )}
               </article>
             ))}
@@ -752,7 +797,7 @@ export function BoardPage() {
                       )}
                     </div>
                   ) : (
-                    <BoardMessageBody content={m.content} />
+                    <BoardMessageBody content={m.content} resolve={boardFileResolve} />
                   )}
                 </article>
               ))}

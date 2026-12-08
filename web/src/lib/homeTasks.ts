@@ -28,6 +28,15 @@ export function openTasks(buckets: HomeBuckets): Task[] {
   return [...buckets.inbox, ...buckets.should, ...buckets.soon];
 }
 
+export function allHomeTasks(buckets: HomeBuckets): Task[] {
+  return [
+    ...buckets.inbox,
+    ...buckets.soon,
+    ...buckets.should,
+    ...buckets.someday,
+  ];
+}
+
 /** Same buckets as HomePage list (dev: md home; prod: API). */
 export async function loadHomeBuckets(): Promise<HomeBuckets> {
   if (import.meta.env.DEV) {

@@ -538,6 +538,18 @@ a.btn {
   padding-top: 0.1rem;
 }
 
+.task-status-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.task-status-row--related .task-status-label {
+  padding-top: 0.1rem;
+}
+
 .task-detail {
   margin-top: 0.2rem;
   line-height: 1.45;

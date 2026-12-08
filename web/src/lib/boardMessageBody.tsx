@@ -1,9 +1,14 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import {
+  resolveTaskIdFromHref,
+  type TaskFileResolve,
+} from "./taskFileResolve";
 
 export type BoardMessageSegment =
   | { type: "text"; value: string }
   | { type: "link"; label: string; href: string }
-  | { type: "localLink"; label: string }
+  | { type: "localLink"; label: string; path: string }
   | { type: "image"; alt: string; src: string }
   | { type: "imageAlt"; alt: string };
 
@@ -76,7 +81,7 @@ export function segmentBoardMessageContent(content: string): BoardMessageSegment
       if (href) {
         segments.push({ type: "link", label: match[3], href });
       } else {
-        segments.push({ type: "localLink", label: match[3] });
+        segments.push({ type: "localLink", label: match[3], path: match[4].trim() });
       }
     } else {
       const href = normalizeHttpUrl(match[5]);
@@ -94,12 +99,48 @@ export function segmentBoardMessageContent(content: string): BoardMessageSegment
   return segments;
 }
 
-export function boardMessageBodyNodes(content: string): ReactNode[] {
+export type ResolvedTaskLink = { id: string; label: string };
+
+export function resolvedTaskLinksInText(
+  content: string,
+  resolve?: TaskFileResolve,
+): ResolvedTaskLink[] {
+  if (!resolve?.map || Object.keys(resolve.map).length === 0) return [];
+  const seen = new Set<string>();
+  const out: ResolvedTaskLink[] = [];
+  for (const seg of segmentBoardMessageContent(content)) {
+    if (seg.type !== "localLink") continue;
+    const id = resolveTaskIdFromHref(seg.path, resolve.map, resolve.contextFile);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, label: seg.label });
+  }
+  return out;
+}
+
+export function boardMessageBodyNodes(
+  content: string,
+  resolve?: TaskFileResolve,
+): ReactNode[] {
   return segmentBoardMessageContent(content).map((seg, i) => {
     if (seg.type === "text") {
       return <span key={i}>{textInlineNodes(seg.value, `t${i}`)}</span>;
     }
     if (seg.type === "localLink") {
+      const taskId = resolve
+        ? resolveTaskIdFromHref(seg.path, resolve.map, resolve.contextFile)
+        : undefined;
+      if (taskId) {
+        return (
+          <Link
+            key={i}
+            className="board-msg-link board-msg-link--task"
+            to={`/tasks/${taskId}/board`}
+          >
+            {textInlineNodes(seg.label, `l${i}`)}
+          </Link>
+        );
+      }
       return (
         <span key={i} className="board-msg-link board-msg-link--local">
           {textInlineNodes(seg.label, `l${i}`)}
@@ -134,6 +175,14 @@ export function boardMessageBodyNodes(content: string): ReactNode[] {
   });
 }
 
-export function BoardMessageBody({ content }: { content: string }) {
-  return <div className="board-msg-body">{boardMessageBodyNodes(content)}</div>;
+export function BoardMessageBody({
+  content,
+  resolve,
+}: {
+  content: string;
+  resolve?: TaskFileResolve;
+}) {
+  return (
+    <div className="board-msg-body">{boardMessageBodyNodes(content, resolve)}</div>
+  );
 }
