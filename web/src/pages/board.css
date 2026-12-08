@@ -65,13 +65,6 @@
   overflow: auto;
 }
 
-.board-canvas-empty {
-  margin: 0;
-  align-self: center;
-  margin-top: 2rem;
-  color: var(--ink-soft);
-}
-
 .board-main-flow {
   display: flex;
   flex-direction: column;
@@ -268,17 +261,7 @@
   box-shadow: var(--shadow);
 }
 
-.board-sel-menu kbd {
-  font-size: 0.7rem;
-  opacity: 0.7;
-}
-
 .board-error {
   color: var(--should);
   margin: 0;
-}
-
-.board-dev-hint {
-  margin: 0;
-  font-size: 0.88rem;
 }

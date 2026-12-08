@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { columnOf, detailOf } from "../organize";
+import { detailOf } from "../organize";
 import { client, type Task } from "../lib/api";
 import type { Horizon } from "../lib/api";
 import {
@@ -298,6 +298,7 @@ export function BoardPage() {
   const mainMessages = messages.filter((m) => m.parent_id === null);
   const digMessages =
     digressionId ? messages.filter((m) => m.parent_id === digressionId) : [];
+  const metaDetail = task ? detailOf(task.notes) : "";
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -308,28 +309,13 @@ export function BoardPage() {
           ← ホーム
         </Link>
         <h1 className="board-title">{task?.title ?? "…"}</h1>
-        {task && (
-          <p className="muted board-meta">
-            {columnOf(task)}
-            {detailOf(task.notes) ? ` · ${detailOf(task.notes)}` : ""}
-            {import.meta.env.DEV && localBoard ? " · ローカル board.jsonl · agent" : ""}
-          </p>
-        )}
+        {metaDetail && <p className="muted board-meta">{metaDetail}</p>}
       </header>
-
-      {import.meta.env.DEV && task && !localBoard && (
-        <p className="muted board-dev-hint">
-          ローカル履歴を使うには notes の <code>file=…/tasks/….md</code>（または source_ref が tasks/*.md）が必要です。いまは D1 ボードです。
-        </p>
-      )}
 
       {error && <p className="board-error">{error}</p>}
 
       <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
         <section className="board-canvas" aria-label="本筋">
-          {mainMessages.length === 0 && (
-            <p className="board-canvas-empty">本筋キャンバス — テキストを選択すると本筋 / 寄り道（m / d）</p>
-          )}
           <div className="board-main-flow">
             {mainMessages.map((m) => (
               <article
@@ -355,7 +341,7 @@ export function BoardPage() {
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="本筋で聞く…"
+                placeholder="聞く…"
                 rows={3}
                 disabled={sending}
               />
@@ -390,7 +376,7 @@ export function BoardPage() {
             <textarea
               value={digDraft}
               onChange={(e) => setDigDraft(e.target.value)}
-              placeholder="寄り道で聞く…"
+              placeholder="聞く…"
               rows={2}
               disabled={sending}
             />
@@ -429,7 +415,7 @@ export function BoardPage() {
               setSelection(null);
             }}
           >
-            本筋で聞く <kbd>m</kbd>
+            本筋
           </button>
           <button
             type="button"
@@ -438,7 +424,7 @@ export function BoardPage() {
               setSelection(null);
             }}
           >
-            寄り道 <kbd>d</kbd>
+            寄り道
           </button>
         </div>
       )}
