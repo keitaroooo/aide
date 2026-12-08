@@ -324,7 +324,7 @@ npm run dev                      # http://127.0.0.1:5180 → /api を 8790 へ�
 **タスクボード（手動）**: `cd api && npm run db:migrate:local` 後、TODO / In Progress の行を開く → 本筋で1通送信すると In Progress に上がる（ボードを開いただけでは上がらない）。テキスト選択で「本筋で聞く / 寄り道」。`cd web && npx tsx organize.check.ts` で notes 昇格ヘルパを確認。
 ```
 
-`ALLOW_DEV_LOGIN=true` のローカルは登録メールで入る（個人用のみ）。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。
+`ALLOW_DEV_LOGIN=true` のローカルは「ローカルで入る」（`POST /api/auth/dev-login`）。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。
 
 ### 取込（CLI · 手元トークン）
 
@@ -361,7 +361,7 @@ keitaro-yamaguchi 側:
 
 本番 Pages（`https://aide-1ll.pages.dev` · preview `*.aide-1ll.pages.dev`）と API 直叩き（`https://aide-api.keitaro-cryptocurrency.workers.dev`）は **Cloudflare Access の背後**にある。ブラウザでは許可メールへの OTP ログイン。import スクリプト等は Access セッション / Service Token が要るか、ブラウザ認証後の Pages 経由で叩く。
 
-**認証**: 一旦は個人用のみ。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。ローカルは登録メール（`POST /api/auth/owner-login`）。将来は登録してユーザーごとのマイページ。**アプリ内 Google / GitHub OAuth は廃止**（410）。
+**認証**: 一旦は個人用のみ。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。ローカルは `POST /api/auth/dev-login`。将来は登録してユーザーごとのマイページ。**アプリ内 Google / GitHub OAuth は廃止**（410）。
 
 **取込**: PC の CLI（`gh` · `google-workspace-mcp` の手元トークン → aide API）。D1 に OAuth を置かない。既存 `oauth_tokens` 行は消してよい。
 

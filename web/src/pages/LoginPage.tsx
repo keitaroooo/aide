@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { client } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { AIDE_ROLE } from "../lib/principle";
 
 export function LoginPage() {
   const { features, refresh } = useAuth();
-  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,12 +21,11 @@ export function LoginPage() {
     }
   }
 
-  async function ownerLogin(e: FormEvent) {
-    e.preventDefault();
+  async function devLogin() {
     setBusy(true);
     setError(null);
     try {
-      await client.ownerLogin(email);
+      await client.devLogin("Dev User");
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "login failed");
@@ -56,26 +54,9 @@ export function LoginPage() {
             </button>
           </>
         ) : features?.allowDevLogin ? (
-          <form className="stack" onSubmit={(e) => void ownerLogin(e)}>
-            <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-              一旦は個人用のみ
-            </p>
-            <label className="muted" htmlFor="owner-email">
-              メールアドレス
-            </label>
-            <input
-              id="owner-email"
-              className="field"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <button className="btn primary" disabled={busy}>
-              {busy ? "…" : "メールで入る"}
-            </button>
-          </form>
+          <button className="btn primary" disabled={busy} onClick={() => void devLogin()}>
+            {busy ? "…" : "ローカルで入る"}
+          </button>
         ) : (
           <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
             本番は Access のメール認証のあと「続ける」
