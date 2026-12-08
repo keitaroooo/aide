@@ -300,6 +300,7 @@ export function BoardPage() {
   }, [selection, taskId, draft, digressionId]);
 
   function onMouseUp(e: React.MouseEvent) {
+    if ((e.target as HTMLElement).closest(".board-sel-menu")) return;
     const sel = window.getSelection();
     const text = sel?.toString().trim() ?? "";
     if (!text) {
@@ -802,13 +803,18 @@ export function BoardPage() {
           className="board-sel-menu"
           style={{ left: selection.x, top: selection.y - 8 }}
           role="menu"
+          onMouseDown={(e) => e.preventDefault()}
+          onMouseUp={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             disabled={sending}
-            onClick={() => {
-              if (sendingRef.current) return;
-              void sendMain(`（選択について）\n${selection.text}`, selection.anchorId, selection.text);
+            onMouseDown={(e) => {
+              if (e.button !== 0 || sendingRef.current) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const { text, anchorId } = selection;
+              void sendMain(`（選択について）\n${text}`, anchorId, text);
               setSelection(null);
             }}
           >
@@ -816,8 +822,12 @@ export function BoardPage() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              void startDigression(selection.text, selection.anchorId);
+            onMouseDown={(e) => {
+              if (e.button !== 0) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const { text, anchorId } = selection;
+              void startDigression(text, anchorId);
               setSelection(null);
             }}
           >
