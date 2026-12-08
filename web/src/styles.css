@@ -373,7 +373,7 @@ a.btn {
   margin: 0 0 0.25rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink-soft);
 }
 
 .place-head {
