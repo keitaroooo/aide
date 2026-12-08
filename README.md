@@ -1,6 +1,6 @@
 # Aide
 
-**暮らしのアシスタント**（Aide = 補佐・助手）。読み取り専用。入力は Slack と Google カレンダー。
+**暮らしのアシスタント**（Aide = 補佐・助手）。普段のタスク管理は Aide と Muse。
 
 この README が MVP の仕様正本。以前の設計は [aide-design.md](aide-design.md)。実装は `api/` · `web/` を参照。
 
@@ -8,7 +8,7 @@
 
 ## 1. 原則
 
-- **タスク一覧は読み取り中心。着手したタスクの対話はボード（PC）。電話まわりは Muse。** — 一覧の編集は従来どおり読み取り寄り。TODO / In Progress から `/tasks/:id/board` で本筋＋寄り道の対話。Slack・カレンダーは入力の入口（`web/src/lib/principle.ts`）
+- **普段のタスク管理は Aide と Muse** — 入力は Aide / Muse が主でタスク一覧を更新。Slack（メモは一方通行）と Google カレンダー（予定は当面こちら）も入口。着手タスクの対話はボード（PC の Aide）。`/tasks/:id/board`（`web/src/lib/principle.ts`）
 - **ボード履歴の正本はリポのファイル** — ローカル dev では `tasks/<stem>.board.jsonl`（`tasks/*.md` の隣）。タスク内容・ボード履歴の正本は D1 ではなく keitaro-yamaguchi の `task-list` / `tasks` / `knowledge`
 - **いま何をすべきか** — 画面は読み取り専用。一旦の入力は Slack と Google カレンダーのみ。勝手な優先順位は付けない
 - **単体で動く** — 未連携でも一覧は見られる。**いまの入力は Slack と Google カレンダーのみ。画面は読み取り専用。** 取込はローカルの CLI（OAuth トークンを D1 に置かない）。将来はアプリで連携してセットアップできればよい
