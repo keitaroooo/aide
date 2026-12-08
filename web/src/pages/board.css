@@ -73,6 +73,12 @@
   width: 100%;
 }
 
+.board-history-more {
+  align-self: center;
+  font-size: 0.88rem;
+  padding: 0.15rem 0.35rem;
+}
+
 .board-sticky {
   position: relative;
   width: min(100%, 34rem);

@@ -33,6 +33,25 @@ function isComposerSubmit(e: React.KeyboardEvent) {
   return e.key === "Enter" && !e.shiftKey;
 }
 
+/** Even count so user/assistant pairs stay aligned in the default window. */
+const MAIN_HISTORY_CHUNK = 12;
+const DIG_HISTORY_CHUNK = 10;
+
+function expandOlderChunk(
+  setVisible: React.Dispatch<React.SetStateAction<number>>,
+  chunk: number,
+  total: number,
+  scrollEl: HTMLElement | null,
+) {
+  const prevHeight = scrollEl?.scrollHeight ?? 0;
+  const prevTop = scrollEl?.scrollTop ?? 0;
+  setVisible((c) => Math.min(total, c + chunk));
+  requestAnimationFrame(() => {
+    if (!scrollEl) return;
+    scrollEl.scrollTop = prevTop + (scrollEl.scrollHeight - prevHeight);
+  });
+}
+
 async function persistLocalMove(task: Task) {
   if (!import.meta.env.DEV) return;
   const section = "In Progress" as const;
@@ -75,7 +94,14 @@ export function BoardPage() {
   const [digressionId, setDigressionId] = useState<string | null>(null);
   const [digDraft, setDigDraft] = useState("");
   const [returnSummary, setReturnSummary] = useState("");
+  const [mainVisibleCount, setMainVisibleCount] = useState(MAIN_HISTORY_CHUNK);
+  const [digVisibleCount, setDigVisibleCount] = useState(DIG_HISTORY_CHUNK);
   const threadEnd = useRef<HTMLDivElement>(null);
+  const mainCanvasRef = useRef<HTMLElement>(null);
+  const digThreadRef = useRef<HTMLDivElement>(null);
+  const digThreadEnd = useRef<HTMLDivElement>(null);
+  const scrollMainToEnd = useRef(false);
+  const scrollDigToEnd = useRef(false);
 
   const localBoard = task ? usesLocalFileBoard(task) : false;
 
@@ -101,8 +127,26 @@ export function BoardPage() {
   }, [taskId]);
 
   useEffect(() => {
+    setMainVisibleCount(MAIN_HISTORY_CHUNK);
+    setDigVisibleCount(DIG_HISTORY_CHUNK);
+  }, [taskId]);
+
+  useEffect(() => {
+    setDigVisibleCount(DIG_HISTORY_CHUNK);
+    scrollDigToEnd.current = true;
+  }, [digressionId]);
+
+  useEffect(() => {
+    if (!scrollMainToEnd.current) return;
     threadEnd.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, digressionId]);
+    scrollMainToEnd.current = false;
+  }, [messages, mainVisibleCount]);
+
+  useEffect(() => {
+    if (!scrollDigToEnd.current) return;
+    digThreadEnd.current?.scrollIntoView({ behavior: "smooth" });
+    scrollDigToEnd.current = false;
+  }, [messages, digVisibleCount, digressionId]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -190,6 +234,8 @@ export function BoardPage() {
         });
         await localAppendProgress(current, chat.progress_line);
         setMessages((cur) => [...cur, userMsg, assistantMsg]);
+        setMainVisibleCount((c) => Math.max(c, mainThread.length + 2));
+        scrollMainToEnd.current = true;
         setDraft("");
         if (promoted) await persistLocalMove(current);
         return;
@@ -202,6 +248,8 @@ export function BoardPage() {
       });
       setTask(res.task);
       setMessages((cur) => [...cur, ...res.messages]);
+      setMainVisibleCount((c) => Math.max(c, mainThread.length + res.messages.length));
+      scrollMainToEnd.current = true;
       setDraft("");
       if (res.promoted && res.task) await persistLocalMove(res.task);
     } catch (err) {
@@ -240,6 +288,8 @@ export function BoardPage() {
           parent_id: digressionId,
         });
         setMessages((cur) => [...cur, userMsg, assistantMsg]);
+        setDigVisibleCount((c) => Math.max(c, digThread.length + 2));
+        scrollDigToEnd.current = true;
         setDigDraft("");
         return;
       }
@@ -249,6 +299,8 @@ export function BoardPage() {
         parent_id: digressionId,
       });
       setMessages((cur) => [...cur, ...res.messages]);
+      setDigVisibleCount((c) => Math.max(c, digThread.length + res.messages.length));
+      scrollDigToEnd.current = true;
       setDigDraft("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "送信失敗");
@@ -280,15 +332,24 @@ export function BoardPage() {
         const progressLine =
           summary.length > 80 ? `ボード: 寄り道から本筋へ — ${summary.slice(0, 79)}…` : `ボード: 寄り道から本筋へ — ${summary}`;
         await localAppendProgress(task, progressLine);
-        setMessages((cur) => [...cur, userMsg, assistantMsg]);
+        setMessages((cur) => {
+          const next = [...cur, userMsg, assistantMsg];
+          const mainLen = next.filter((m) => m.parent_id === null).length;
+          setMainVisibleCount((c) => Math.max(c, mainLen));
+          return next;
+        });
+        scrollMainToEnd.current = true;
         setDigressionId(null);
         setReturnSummary("");
         setDigDraft("");
         return;
       }
 
+      const mainBefore = messages.filter((m) => m.parent_id === null).length;
       const res = await client.boardReturn(taskId, digressionId, summary);
       setMessages((cur) => [...cur, ...res.messages]);
+      setMainVisibleCount((c) => Math.max(c, mainBefore + res.messages.length));
+      scrollMainToEnd.current = true;
       setDigressionId(null);
       setReturnSummary("");
       setDigDraft("");
@@ -302,6 +363,13 @@ export function BoardPage() {
   const mainMessages = messages.filter((m) => m.parent_id === null);
   const digMessages =
     digressionId ? messages.filter((m) => m.parent_id === digressionId) : [];
+  const mainHiddenCount = Math.max(0, mainMessages.length - mainVisibleCount);
+  const visibleMainMessages =
+    mainHiddenCount > 0 ? mainMessages.slice(-mainVisibleCount) : mainMessages;
+  const digHiddenCount =
+    digressionId ? Math.max(0, digMessages.length - digVisibleCount) : 0;
+  const visibleDigMessages =
+    digHiddenCount > 0 ? digMessages.slice(-digVisibleCount) : digMessages;
   const metaDetail = task ? detailOf(task.notes) : "";
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
@@ -319,9 +387,25 @@ export function BoardPage() {
       {error && <p className="board-error">{error}</p>}
 
       <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
-        <section className="board-canvas" aria-label="本筋">
+        <section className="board-canvas" ref={mainCanvasRef} aria-label="本筋">
           <div className="board-main-flow">
-            {mainMessages.map((m) => (
+            {mainHiddenCount > 0 && (
+              <button
+                type="button"
+                className="board-history-more linkish"
+                onClick={() =>
+                  expandOlderChunk(
+                    setMainVisibleCount,
+                    MAIN_HISTORY_CHUNK,
+                    mainMessages.length,
+                    mainCanvasRef.current,
+                  )
+                }
+              >
+                以前を見る
+              </button>
+            )}
+            {visibleMainMessages.map((m) => (
               <article
                 key={m.id}
                 className={`board-sticky board-sticky-${m.role}${
@@ -368,8 +452,24 @@ export function BoardPage() {
                 閉じる
               </button>
             </header>
-            <div className="board-dig-thread">
-              {digMessages.map((m) => (
+            <div className="board-dig-thread" ref={digThreadRef}>
+              {digHiddenCount > 0 && (
+                <button
+                  type="button"
+                  className="board-history-more linkish"
+                  onClick={() =>
+                    expandOlderChunk(
+                      setDigVisibleCount,
+                      DIG_HISTORY_CHUNK,
+                      digMessages.length,
+                      digThreadRef.current,
+                    )
+                  }
+                >
+                  以前を見る
+                </button>
+              )}
+              {visibleDigMessages.map((m) => (
                 <article
                   key={m.id}
                   className={`board-sticky board-sticky--dig board-sticky-${m.role}`}
@@ -379,6 +479,7 @@ export function BoardPage() {
                   <pre className="board-msg-body">{m.content}</pre>
                 </article>
               ))}
+              <div ref={digThreadEnd} />
             </div>
             <textarea
               value={digDraft}
