@@ -18,9 +18,11 @@ import {
   applyOrds,
   beforeTitleIn,
   columnOf,
+  cursorChatLabel,
   detailOf,
   dueOf,
   compareDue,
+  isTasksMdFile,
   moveToColumn,
   type Place,
 } from "../organize";
@@ -213,16 +215,11 @@ function readInProgressCollapsed(): boolean {
   return false;
 }
 
-function isTasksMdFile(file: string): boolean {
-  return /\/tasks\/[^/]+\.md$/i.test(file);
-}
-
 function homeCursorLine(task: Task, place?: Place): string | null {
+  if (place === "In Progress") return cursorChatLabel(task);
+  if (isTasksMdFile(fileOf(task))) return cursorChatLabel(task);
   const chat = task.work_chat?.trim();
-  if (chat) return chat;
-  if (place !== "In Progress") return null;
-  const file = fileOf(task);
-  return isTasksMdFile(file) ? "（未設定）" : null;
+  return chat || null;
 }
 
 function TaskList({

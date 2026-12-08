@@ -18,6 +18,20 @@ export function fileOf(notes: string | null | undefined): string {
   return (notes ?? "").match(/(?:^|\s)file=(\S+)/)?.[1] ?? "";
 }
 
+export function isTasksMdFile(file: string): boolean {
+  return /\/tasks\/[^/]+\.md$/i.test(file);
+}
+
+/** Cursor session title: `作業チャット` in md, else task heading. */
+export function cursorChatLabel(task: {
+  work_chat?: string | null;
+  title: string;
+}): string {
+  const chat = task.work_chat?.trim();
+  if (chat) return chat;
+  return task.title.trim();
+}
+
 export function columnOf(task: { notes: string | null; horizon: string }): Place {
   const notes = task.notes ?? "";
   const parked = /(?:^|\s)place=(?:TODO|WANT)(?:\s|$)/.test(notes);

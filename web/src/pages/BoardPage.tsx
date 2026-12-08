@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { detailOf, fileOf } from "../organize";
+import { cursorChatLabel, detailOf, fileOf } from "../organize";
 import { client, type Task } from "../lib/api";
 import {
   notifyBoardReply,
@@ -577,12 +577,13 @@ export function BoardPage() {
   const currentProgress = (taskProgress[0] ?? "").trim();
   const showCurrentProgress = localBoard && currentProgress.length > 0;
   const showNextStep = localBoard && taskNextStep.trim().length > 0;
-  const workChat = (
-    taskWorkChat ||
-    task?.work_chat ||
-    ""
-  ).trim();
-  const showWorkChat = workChat.length > 0;
+  const workChat = task
+    ? cursorChatLabel({
+        work_chat: taskWorkChat || task.work_chat,
+        title: task.title,
+      })
+    : "";
+  const showWorkChat = Boolean(task);
   const boardFileResolve = useMemo(() => {
     if (Object.keys(taskFileMap).length === 0) return undefined;
     const contextFile = task ? fileOf(task.notes) : "";

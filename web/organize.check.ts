@@ -1,5 +1,16 @@
 import assert from "node:assert/strict";
-import { applyOrds, beforeTitleIn, columnOf, compareDue, detailOf, dueOf, moveToColumn, notesForPlace } from "./src/organize.ts";
+import {
+  applyOrds,
+  beforeTitleIn,
+  columnOf,
+  compareDue,
+  cursorChatLabel,
+  detailOf,
+  dueOf,
+  isTasksMdFile,
+  moveToColumn,
+  notesForPlace,
+} from "./src/organize.ts";
 import { promoteToInProgressPatch, shouldPromoteOnFirstMain } from "./src/lib/promote.ts";
 
 const buckets = {
@@ -75,5 +86,10 @@ const todoTask = {
 assert.equal(shouldPromoteOnFirstMain(todoTask), true);
 assert.match(promoteToInProgressPatch(todoTask).notes ?? "", /status=In progress/);
 assert.equal(shouldPromoteOnFirstMain({ ...todoTask, notes: "status=In progress ord=0" }), false);
+
+assert.equal(cursorChatLabel({ title: "見出し", work_chat: "" }), "見出し");
+assert.equal(cursorChatLabel({ title: "見出し", work_chat: "チャット" }), "チャット");
+assert.equal(isTasksMdFile("engineering/tasks/foo.md"), true);
+assert.equal(isTasksMdFile("health/task-list.md"), false);
 
 console.log("organize check ok");
