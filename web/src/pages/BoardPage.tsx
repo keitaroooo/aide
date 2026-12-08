@@ -82,7 +82,7 @@ function dropThinkingSticky(cur: BoardMessage[], tempAsstId: string): BoardMessa
 /** Even count so user/assistant pairs stay aligned in the default window. */
 const MAIN_HISTORY_CHUNK = 12;
 const DIG_HISTORY_CHUNK = 10;
-const PROGRESS_VISIBLE_CHUNK = 5;
+const PROGRESS_VISIBLE_CHUNK = MAIN_HISTORY_CHUNK;
 
 function expandOlderChunk(
   setVisible: React.Dispatch<React.SetStateAction<number>>,
@@ -153,7 +153,6 @@ export function BoardPage() {
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
   const digThreadEnd = useRef<HTMLDivElement>(null);
-  const progressStackRef = useRef<HTMLDivElement>(null);
   const scrollMainToEnd = useRef(false);
   const scrollDigToEnd = useRef(false);
   const sendingRef = useRef(false);
@@ -566,9 +565,9 @@ export function BoardPage() {
   const visibleProgressNewestFirst =
     progressHiddenCount > 0 ? taskProgress.slice(0, progressVisibleCount) : taskProgress;
   const visibleProgress = [...visibleProgressNewestFirst].reverse();
-  const showTaskStatus =
-    localBoard &&
-    (taskNextStep.length > 0 || taskProgress.length > 0 || taskWorkChat.length > 0);
+  const showWorkChat = localBoard && taskWorkChat.length > 0;
+  const showProgress = localBoard && taskProgress.length > 0;
+  const showNextStep = localBoard && taskNextStep.length > 0;
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -610,21 +609,21 @@ export function BoardPage() {
 
       {error && <p className="board-error">{error}</p>}
 
-      {showTaskStatus && (
-        <section className="board-task-status" aria-label="タスク進捗">
-          {taskWorkChat && (
-            <p className="board-work-chat muted">
-              Cursor: {taskWorkChat}
-              <span className="board-work-chat-hint">
-                {" "}
-                — ボードが重いときはこの Cursor チャットで続けて（共有は md と jsonl）
-              </span>
-            </p>
-          )}
-          {visibleProgress.length > 0 && (
-            <div className="board-task-progress">
-              <div className="board-task-progress-label muted">経過</div>
-              <div className="board-task-progress-flow" ref={progressStackRef}>
+      {showWorkChat && (
+        <p className="board-work-chat muted">
+          Cursor: {taskWorkChat}
+          <span className="board-work-chat-hint">
+            {" "}
+            — ボードが重いときはこの Cursor チャットで続けて（共有は md と jsonl）
+          </span>
+        </p>
+      )}
+
+      <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
+        <section className="board-canvas" ref={mainCanvasRef} aria-label="本筋">
+          <div className="board-main-flow">
+            {showProgress && (
+              <div className="board-progress-flow" aria-label="経過">
                 {progressHiddenCount > 0 && (
                   <button
                     type="button"
@@ -634,7 +633,7 @@ export function BoardPage() {
                         setProgressVisibleCount,
                         PROGRESS_VISIBLE_CHUNK,
                         taskProgress.length,
-                        progressStackRef.current,
+                        mainCanvasRef.current,
                       )
                     }
                   >
@@ -650,19 +649,12 @@ export function BoardPage() {
                   </article>
                 ))}
               </div>
-            </div>
-          )}
-          {taskNextStep && (
-            <p className="board-task-next">
-              <span className="board-task-next-label">次の 1 手</span> {taskNextStep}
-            </p>
-          )}
-        </section>
-      )}
-
-      <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
-        <section className="board-canvas" ref={mainCanvasRef} aria-label="本筋">
-          <div className="board-main-flow">
+            )}
+            {showNextStep && (
+              <p className="board-task-next board-task-next--canvas">
+                <span className="board-task-next-label">次の 1 手</span> {taskNextStep}
+              </p>
+            )}
             {mainHiddenCount > 0 && (
               <button
                 type="button"
