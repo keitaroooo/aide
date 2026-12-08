@@ -8,7 +8,7 @@
 
 ## 1. 原則
 
-- **読み取り専用。入力は Slack と Google カレンダー。作業は手元（Cursorなど）。** — UI にも同じ一文（`web/src/lib/principle.ts`）
+- **タスク一覧は読み取り中心。着手したタスクの対話はボード（PC）。電話まわりは Muse。** — 一覧の編集は従来どおり読み取り寄り。TODO / In Progress から `/tasks/:id/board` で本筋＋寄り道の対話。Slack・カレンダーは入力の入口（`web/src/lib/principle.ts`）
 - **いま何をすべきか** — 画面は読み取り専用。一旦の入力は Slack と Google カレンダーのみ。勝手な優先順位は付けない
 - **単体で動く** — 未連携でも一覧は見られる。**いまの入力は Slack と Google カレンダーのみ。画面は読み取り専用。** 取込はローカルの CLI（OAuth トークンを D1 に置かない）。将来はアプリで連携してセットアップできればよい
 - **頭脳・記憶は選べる** — LLM もタスクデータもクラウド / ローカルを選択可（個人段階の「話す」は Cursor でよい）
@@ -319,6 +319,8 @@ npm run dev                      # http://127.0.0.1:8790
 cd web
 npm install
 npm run dev                      # http://127.0.0.1:5180 → /api を 8790 へプロキシ
+
+**タスクボード（手動）**: `cd api && npm run db:migrate:local` 後、TODO / In Progress の行を開く → 本筋で1通送信すると In Progress に上がる（ボードを開いただけでは上がらない）。テキスト選択で「本筋で聞く / 寄り道」。`cd web && npx tsx organize.check.ts` で notes 昇格ヘルパを確認。
 ```
 
 `ALLOW_DEV_LOGIN=true` のローカルは登録メールで入る（個人用のみ）。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。

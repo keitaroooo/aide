@@ -1,4 +1,13 @@
-import type { CalEvent, ChatMessage, Domain, Horizon, Task, TaskSource, User } from "./types";
+import type {
+  BoardMessage,
+  CalEvent,
+  ChatMessage,
+  Domain,
+  Horizon,
+  Task,
+  TaskSource,
+  User,
+} from "./types";
 import { resolveDomain } from "./types";
 
 export async function getUser(db: D1Database, userId: string): Promise<User | null> {
@@ -290,6 +299,94 @@ export async function savePushSub(
       new Date().toISOString(),
     )
     .run();
+}
+
+export async function listBoardMessages(
+  db: D1Database,
+  userId: string,
+  taskId: string,
+): Promise<BoardMessage[]> {
+  const res = await db
+    .prepare(
+      `SELECT * FROM board_messages WHERE user_id = ? AND task_id = ? ORDER BY created_at ASC`,
+    )
+    .bind(userId, taskId)
+    .all<BoardMessage>();
+  return res.results ?? [];
+}
+
+export async function listBoardThread(
+  db: D1Database,
+  userId: string,
+  taskId: string,
+  parentId: string,
+): Promise<BoardMessage[]> {
+  const anchor = await db
+    .prepare(
+      `SELECT * FROM board_messages WHERE id = ? AND user_id = ? AND task_id = ? AND parent_id IS NULL`,
+    )
+    .bind(parentId, userId, taskId)
+    .first<BoardMessage>();
+  const res = await db
+    .prepare(
+      `SELECT * FROM board_messages WHERE user_id = ? AND task_id = ? AND parent_id = ? ORDER BY created_at ASC`,
+    )
+    .bind(userId, taskId, parentId)
+    .all<BoardMessage>();
+  const children = res.results ?? [];
+  return anchor ? [anchor, ...children] : children;
+}
+
+export async function countBoardMainMessages(
+  db: D1Database,
+  userId: string,
+  taskId: string,
+): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM board_messages WHERE user_id = ? AND task_id = ? AND parent_id IS NULL`,
+    )
+    .bind(userId, taskId)
+    .first<{ c: number }>();
+  return row?.c ?? 0;
+}
+
+export async function addBoardMessage(
+  db: D1Database,
+  input: {
+    id: string;
+    user_id: string;
+    task_id: string;
+    parent_id: string | null;
+    role: "user" | "assistant";
+    content: string;
+  },
+): Promise<BoardMessage> {
+  const created_at = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO board_messages (id, user_id, task_id, parent_id, role, content, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      input.id,
+      input.user_id,
+      input.task_id,
+      input.parent_id,
+      input.role,
+      input.content,
+      created_at,
+    )
+    .run();
+  return {
+    id: input.id,
+    user_id: input.user_id,
+    task_id: input.task_id,
+    parent_id: input.parent_id,
+    role: input.role,
+    content: input.content,
+    created_at,
+  };
 }
 
 export async function deletePushSub(db: D1Database, userId: string, endpoint: string): Promise<void> {

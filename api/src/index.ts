@@ -3,6 +3,7 @@ import { requireUser } from "./auth/session";
 import { deletePushSub, listChat, savePushSub } from "./db";
 import { importEvents, importMdLists, type CalImportItem, type MdListItem } from "./import";
 import { runDigestCron } from "./push/webpush";
+import { handleBoard } from "./routes/board";
 import { handleTasks } from "./routes/tasks";
 import { runSecretary } from "./secretary";
 import type { Env } from "./types";
@@ -45,6 +46,9 @@ async function route(req: Request, env: Env): Promise<Response> {
 
   const taskRes = await handleTasks(req, env, path);
   if (taskRes) return taskRes;
+
+  const boardRes = await handleBoard(req, env, path);
+  if (boardRes) return boardRes;
 
   if (path === "/api/chat" && req.method === "GET") {
     const user = await requireUser(env, req);

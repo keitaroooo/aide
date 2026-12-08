@@ -126,4 +126,45 @@ export const client = {
   pushTest: () => api<{ sent: number; body: string }>("/api/push/test", { method: "POST" }),
   eventToTask: (eventId: string) =>
     api<{ task: Task }>(`/api/events/${eventId}/to-task`, { method: "POST" }),
+  board: (taskId: string) =>
+    api<{
+      task: Task;
+      messages: Array<{
+        id: string;
+        role: "user" | "assistant";
+        content: string;
+        parent_id: string | null;
+        created_at: string;
+      }>;
+    }>(`/api/tasks/${taskId}/board`),
+  boardSend: (
+    taskId: string,
+    body: { content: string; parent_id?: string | null; quote?: string },
+  ) =>
+    api<{
+      messages: Array<{
+        id: string;
+        role: "user" | "assistant";
+        content: string;
+        parent_id: string | null;
+        created_at: string;
+      }>;
+      task: Task;
+      promoted?: boolean;
+      used?: string;
+    }>(`/api/tasks/${taskId}/board/messages`, { method: "POST", body: JSON.stringify(body) }),
+  boardReturn: (taskId: string, digressionId: string, summary: string) =>
+    api<{
+      messages: Array<{
+        id: string;
+        role: "user" | "assistant";
+        content: string;
+        parent_id: string | null;
+        created_at: string;
+      }>;
+      task: Task;
+    }>(`/api/tasks/${taskId}/board/return`, {
+      method: "POST",
+      body: JSON.stringify({ digression_id: digressionId, summary }),
+    }),
 };

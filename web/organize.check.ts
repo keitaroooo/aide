@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { applyOrds, beforeTitleIn, columnOf, compareDue, detailOf, dueOf, moveToColumn, notesForPlace } from "./src/organize.ts";
+import { promoteToInProgressPatch, shouldPromoteOnFirstMain } from "./src/lib/promote.ts";
 
 const buckets = {
   inbox: [],
@@ -61,5 +62,18 @@ assert.equal(beforeTitleIn(ordered, "a"), "ポーチ");
 const renumbered = applyOrds(moved, new Map([["b", 0]]));
 assert.match(renumbered.soon[0].notes ?? "", /ord=0/);
 assert.doesNotMatch(renumbered.soon[0].notes ?? "", /ord=1/);
+
+const todoTask = {
+  id: "t",
+  title: "x",
+  notes: "domain=health place=TODO ord=0",
+  horizon: "soon",
+  due_at: null,
+  status: "open",
+  source: "md_list",
+};
+assert.equal(shouldPromoteOnFirstMain(todoTask), true);
+assert.match(promoteToInProgressPatch(todoTask).notes ?? "", /status=In progress/);
+assert.equal(shouldPromoteOnFirstMain({ ...todoTask, notes: "status=In progress ord=0" }), false);
 
 console.log("organize check ok");

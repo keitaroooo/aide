@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   client,
   DOMAINS,
@@ -138,6 +138,7 @@ function TaskList({
   extra,
   drag,
   onMove,
+  onBoardOpen,
 }: {
   title: string;
   tasks: Task[];
@@ -147,6 +148,7 @@ function TaskList({
   tone: string;
   extra?: ReactNode;
   onMove?: (task: Task, place: Place) => void;
+  onBoardOpen?: (task: Task) => void;
   drag?: {
     overBeforeId: string | null;
     hot: boolean;
@@ -232,7 +234,19 @@ function TaskList({
                 : undefined
             }
           >
-            <div className="task-main">
+            <div
+              className={`task-main${onBoardOpen ? " task-main-link" : ""}`}
+              onClick={onBoardOpen ? () => onBoardOpen(t) : undefined}
+              onKeyDown={
+                onBoardOpen
+                  ? (e) => {
+                      if (e.key === "Enter") onBoardOpen(t);
+                    }
+                  : undefined
+              }
+              role={onBoardOpen ? "link" : undefined}
+              tabIndex={onBoardOpen ? 0 : undefined}
+            >
               <div className="task-title">{t.title}</div>
               {detailOf(t.notes) && <div className="task-detail">{detailOf(t.notes)}</div>}
               <div className="muted">
@@ -280,6 +294,7 @@ function TaskList({
 
 export function HomePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [labels, setLabels] = useState<Domain[]>([]);
   const [inbox, setInbox] = useState<Task[]>([]);
@@ -608,6 +623,7 @@ export function HomePage() {
         tone={PLACE_TONE["In Progress"]}
         drag={placeDrag("In Progress")}
         onMove={local ? moveColumn : undefined}
+        onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
       />
 
       <TaskList
@@ -619,6 +635,7 @@ export function HomePage() {
         tone={PLACE_TONE.TODO}
         drag={placeDrag("TODO")}
         onMove={local ? moveColumn : undefined}
+        onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
         extra={
           local ? (
             labels.length === 1 ? (

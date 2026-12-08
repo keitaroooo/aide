@@ -63,6 +63,16 @@ export interface ChatMessage {
   created_at: string;
 }
 
+export interface BoardMessage {
+  id: string;
+  user_id: string;
+  task_id: string;
+  parent_id: string | null;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
 export const HORIZONS: Horizon[] = ["inbox", "soon", "should", "someday"];
 
 export function isHorizon(v: string): v is Horizon {
