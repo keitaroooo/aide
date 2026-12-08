@@ -179,6 +179,7 @@ const PLACE_TONE: Record<Place, string> = {
   WANT: "place-want",
 };
 
+const LS_HOME_PROGRESS_COLLAPSED = "aide.home.progressCollapsed";
 const LS_HOME_TODO_COLLAPSED = "aide.home.todoCollapsed";
 const LS_HOME_WANT_COLLAPSED = "aide.home.wantCollapsed";
 const LS_HOME_LIST_COLLAPSED = "aide.home.listCollapsed";
@@ -483,6 +484,9 @@ export function HomePage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ place: Place; beforeId: string | null } | null>(null);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const [progressCollapsed, setProgressCollapsed] = useState(() =>
+    readCollapsed(LS_HOME_PROGRESS_COLLAPSED),
+  );
   const [todoCollapsed, setTodoCollapsed] = useState(() => readCollapsed(LS_HOME_TODO_COLLAPSED));
   const [wantCollapsed, setWantCollapsed] = useState(() => readCollapsed(LS_HOME_WANT_COLLAPSED));
   const [listCollapsed, setListCollapsed] = useState(() => readCollapsed(LS_HOME_LIST_COLLAPSED));
@@ -918,7 +922,15 @@ export function HomePage() {
         onComplete={local ? completeTask : undefined}
         completingId={completingId}
         tone={PLACE_TONE["In Progress"]}
-        drag={placeDrag("In Progress")}
+        collapsed={progressCollapsed}
+        onToggleCollapsed={() =>
+          setProgressCollapsed((cur) => {
+            const next = !cur;
+            writeCollapsed(LS_HOME_PROGRESS_COLLAPSED, next);
+            return next;
+          })
+        }
+        drag={progressCollapsed ? undefined : placeDrag("In Progress")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
         taskFileMap={taskFileMap}
       />
