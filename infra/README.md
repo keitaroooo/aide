@@ -1,6 +1,8 @@
 # aide infra — Cloudflare Access
 
-公開 URL（Pages · Workers）を Cloudflare Access で保護する。
+**2026-12 時点: 本番 Pages / Worker は削除済み。** この Terraform は Access アプリを張る用。再公開する場合だけ `terraform apply`。
+
+公開 URL（Pages · Workers）を Cloudflare Access で保護する（再公開時）。
 
 ## 対象
 

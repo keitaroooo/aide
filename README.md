@@ -22,7 +22,7 @@
 
 Google カレンダー · Google Maps は上記と同じ位置づけ（外部 UI）。予定は当面カレンダー、Maps は将来入口（MCP 未接続でもその前提）。ホームに Maps 用の列は置かない。
 
-公開 URL は読み取り専用。ローカル（`npm run dev`）の一覧は keitaro-yamaguchi の md（`home_from_md_for_aide.py` · `/__local/home`）が正本で、D1 の `/api/home` は予定などだけ拾う。各行の右の完了チェックは `task-list.md` を `[x]` に、`tasks/*.md` を `status: done` にする。本番は Cloudflare の Git 連携。Pages `aide` は root `web`、build `npm run build`、output `dist`。Worker `aide-api` は root `api`、deploy `npx wrangler d1 migrations apply aide --remote && npx wrangler deploy`。本番ブランチは main。GitHub Actions の secret は使わない。
+**運用はローカルのみ** — `cd web && KEITARO_YAMAGUCHI=…/keitaro-yamaguchi npm run dev`（`http://127.0.0.1:5180`）。タスク一覧の正本は keitaro-yamaguchi の md（`home_from_md_for_aide.py` · `GET`/`POST /__local/home`）。各行の右の完了チェックは `task-list.md` を `[x]` に、`tasks/*.md` を `status: done` にする。**本番（`https://aide-1ll.pages.dev` · `aide-api…workers.dev`）は公開停止。日常作業では使わない。** D1 への import / 双方向 sync も行わない（`api/` はローカル Worker 試験用のまま残す）。
 
 | UI | 中身 | 保存 |
 |----|------|------|
@@ -326,7 +326,7 @@ npm run dev                      # http://127.0.0.1:5180 → /api を 8790 へ�
 **タスクボード（手動）**: `cd api && npm run db:migrate:local` 後、TODO / In Progress の行を開く → 本筋で1通送信すると In Progress に上がる（ボードを開いただけでは上がらない）。UI は本筋キャンバス＋寄り道付箋（what-do-you-mean 参考）。テキスト選択で「本筋で聞く / 寄り道」（<kbd>m</kbd> / <kbd>d</kbd>）。`notes` に `file=…/tasks/….md` があるローカル dev では履歴は隣の `*.board.jsonl`、返答は Vite の `POST /__local/board/chat` 経由で手元の `agent -p --mode ask`（`KEITARO_YAMAGUCHI` の `.agent/scripts/board_chat_via_agent.py`）。経過行は `POST /__local/progress`。`cd web && npx tsx organize.check.ts` で notes 昇格ヘルパを確認。
 ```
 
-`ALLOW_DEV_LOGIN=true` のローカルは「ローカルで入る」（`POST /api/auth/dev-login`）。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。
+`ALLOW_DEV_LOGIN=true` のローカルは「ローカルで入る」（`POST /api/auth/dev-login`）。
 
 ### 取込（CLI · 手元トークン）
 
@@ -350,26 +350,14 @@ keitaro-yamaguchi 側:
 | `VAPID_*` | Web Push（任意） |
 | `OPENAI_API_KEY` · `OPENAI_BASE_URL` | 任意 LLM |
 
-### デプロイ
+### 本番公開（停止）
 
-1. `npx wrangler d1 create aide` → `api/wrangler.jsonc` の `database_id` 更新
-2. `cd api && npm run db:migrate:remote && npm run deploy`
-3. `cd web && npm run build` → Pages（`/api` は Workers へプロキシ）
-4. `OWNER_EMAIL` · `SESSION_SECRET` ·（任意）VAPID を `wrangler secret put`
-5. Workers AI 利用時は `wrangler.jsonc` に `ai.binding` 追加
-6. 公開 URL の Access 保護: `./infra/apply.fish`（手順は [`infra/README.md`](infra/README.md)）
+Cloudflare Pages `aide` と Worker `aide-api` は **削除済み・再デプロイしない**。過去 URL（`aide-1ll.pages.dev` 等）は応答しない想定。Git の main push で Pages が自動ビルドされないよう、ダッシュボード側の Git 連携も切断済み（Pages プロジェクトごと削除）。
 
-### Access（Cloudflare Zero Trust）
+ローカル開発だけ使うときは上記「ローカル開発」のとおり。`api/` + D1 remote への deploy・md→D1 sync・import スクリプトの `--execute` による本番書き込みは **日常運用では行わない**。
 
-本番 Pages（`https://aide-1ll.pages.dev` · preview `*.aide-1ll.pages.dev`）と API 直叩き（`https://aide-api.keitaro-cryptocurrency.workers.dev`）は **Cloudflare Access の背後**にある。ブラウザでは許可メールへの OTP ログイン。import スクリプト等は Access セッション / Service Token が要るか、ブラウザ認証後の Pages 経由で叩く。
+`infra/` の Terraform（Access）は必要なら `cd infra/terraform/cloudflare && terraform destroy`（`infra/load_tokens.fish` 後）。履歴は [`infra/README.md`](infra/README.md)。
 
-**認証**: 一旦は個人用のみ。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。ローカルは `POST /api/auth/dev-login`。将来は登録してユーザーごとのマイページ。**アプリ内 Google / GitHub OAuth は廃止**（410）。
+**認証（ローカル）**: `ALLOW_DEV_LOGIN=true` なら `POST /api/auth/dev-login`。**アプリ内 Google / GitHub OAuth は廃止**（410）。
 
-**取込**: PC の CLI（`gh` · `google-workspace-mcp` の手元トークン → aide API）。D1 に OAuth を置かない。既存 `oauth_tokens` 行は消してよい。
-
-門は 2 つ（Access＝URL、aide セッション＝誰のタスクか）:
-
-| | 誰を通すか | 自動化での渡し方 |
-|--|-----------|-----------------|
-| Cloudflare Access | 許可メール · Service Token | `CF-Access-Client-Id` / `CF-Access-Client-Secret` |
-| aide のユーザー | Access を通った個人 | メール、または Service Token の JWT |
+**取込（ローカル試験のみ）**: PC の CLI は手元トークンで API を叩けるが、本番 Worker は無い。タスク正本は keitaro-yamaguchi の md と `/__local/*`。
