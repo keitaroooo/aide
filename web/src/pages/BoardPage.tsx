@@ -6,10 +6,12 @@ import type { Horizon } from "../lib/api";
 import {
   localAppendProgress,
   localBoardAppend,
+  localBoardChat,
   localBoardList,
   type LocalBoardMessage,
   usesLocalFileBoard,
 } from "../lib/localBoard";
+import "./board.css";
 import { promoteToInProgressPatch, shouldPromoteOnFirstMain } from "../lib/promote";
 
 type BoardMessage = LocalBoardMessage;
@@ -171,9 +173,7 @@ export function BoardPage() {
           content: userBody,
           parent_id: null,
         });
-        const chat = await client.boardChat({
-          title: current.title,
-          notes: current.notes,
+        const chat = await localBoardChat(current, {
           history: mainThread.map((m) => ({ role: m.role, content: m.content })),
           content: content.trim(),
           quote: quoteText,
@@ -225,9 +225,7 @@ export function BoardPage() {
           content: digDraft.trim(),
           parent_id: digressionId,
         });
-        const chat = await client.boardChat({
-          title: task.title,
-          notes: task.notes,
+        const chat = await localBoardChat(task, {
           history: digThread.map((m) => ({ role: m.role, content: m.content })),
           content: digDraft.trim(),
         });
@@ -304,7 +302,7 @@ export function BoardPage() {
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
   return (
-    <div className="board-page stack fade-in" onMouseUp={onMouseUp}>
+    <div className="board-page fade-in" onMouseUp={onMouseUp}>
       <header className="board-head">
         <Link to="/" className="board-back">
           ← ホーム
@@ -314,98 +312,109 @@ export function BoardPage() {
           <p className="muted board-meta">
             {columnOf(task)}
             {detailOf(task.notes) ? ` · ${detailOf(task.notes)}` : ""}
-            {import.meta.env.DEV && localBoard ? " · ローカル board.jsonl" : ""}
+            {import.meta.env.DEV && localBoard ? " · ローカル board.jsonl · agent" : ""}
           </p>
         )}
       </header>
 
       {import.meta.env.DEV && task && !localBoard && (
-        <p className="muted">
+        <p className="muted board-dev-hint">
           ローカル履歴を使うには notes の <code>file=…/tasks/….md</code>（または source_ref が tasks/*.md）が必要です。いまは D1 ボードです。
         </p>
       )}
 
       {error && <p className="board-error">{error}</p>}
 
-      <div className="board-thread card">
-        {mainMessages.length === 0 && <p className="muted">本筋の会話を始めましょう（PC向け）</p>}
-        {mainMessages.map((m) => (
-          <div
-            key={m.id}
-            className={`board-msg board-msg-${m.role}`}
-            data-msg-id={m.id}
-          >
-            <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
-            <pre className="board-msg-body">{m.content}</pre>
-          </div>
-        ))}
-        <div ref={threadEnd} />
-      </div>
-
-      {!digressionId && (
-        <form
-          className="board-compose card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void sendMain(draft);
-          }}
-        >
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="本筋で聞く…"
-            rows={3}
-            disabled={sending}
-          />
-          <button type="submit" disabled={sending || !draft.trim()}>
-            送信
-          </button>
-        </form>
-      )}
-
-      {digressionId && (
-        <aside className="board-digression card">
-          <header className="board-dig-head">
-            <h2 className="section-title">寄り道</h2>
-            <button type="button" className="linkish" onClick={() => setDigressionId(null)}>
-              閉じる
-            </button>
-          </header>
-          <div className="board-dig-thread">
-            {digMessages.map((m) => (
-              <div key={m.id} className={`board-msg board-msg-${m.role}`} data-msg-id={m.id}>
+      <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
+        <section className="board-canvas" aria-label="本筋">
+          {mainMessages.length === 0 && (
+            <p className="board-canvas-empty">本筋キャンバス — テキストを選択すると本筋 / 寄り道（m / d）</p>
+          )}
+          <div className="board-main-flow">
+            {mainMessages.map((m) => (
+              <article
+                key={m.id}
+                className={`board-sticky board-sticky-${m.role}${
+                  digressionId === m.id ? " board-sticky--anchor" : ""
+                }`}
+                data-msg-id={m.id}
+              >
                 <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
                 <pre className="board-msg-body">{m.content}</pre>
-              </div>
+              </article>
             ))}
           </div>
-          <textarea
-            value={digDraft}
-            onChange={(e) => setDigDraft(e.target.value)}
-            placeholder="寄り道で聞く…"
-            rows={2}
-            disabled={sending}
-          />
-          <button type="button" onClick={() => void sendDigression()} disabled={sending || !digDraft.trim()}>
-            寄り道へ送信
-          </button>
-          <div className="board-return">
-            <input
-              value={returnSummary}
-              onChange={(e) => setReturnSummary(e.target.value)}
-              placeholder="本筋への短いまとめ"
+          {!digressionId && (
+            <form
+              className="board-compose-sticky"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendMain(draft);
+              }}
+            >
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="本筋で聞く…"
+                rows={3}
+                disabled={sending}
+              />
+              <button type="submit" disabled={sending || !draft.trim()}>
+                送信
+              </button>
+            </form>
+          )}
+          <div ref={threadEnd} />
+        </section>
+
+        {digressionId && (
+          <aside className="board-dig-sticky" aria-label="寄り道">
+            <header className="board-dig-head">
+              <h2 className="section-title">寄り道</h2>
+              <button type="button" className="linkish" onClick={() => setDigressionId(null)}>
+                閉じる
+              </button>
+            </header>
+            <div className="board-dig-thread">
+              {digMessages.map((m) => (
+                <article
+                  key={m.id}
+                  className={`board-sticky board-sticky--dig board-sticky-${m.role}`}
+                  data-msg-id={m.id}
+                >
+                  <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
+                  <pre className="board-msg-body">{m.content}</pre>
+                </article>
+              ))}
+            </div>
+            <textarea
+              value={digDraft}
+              onChange={(e) => setDigDraft(e.target.value)}
+              placeholder="寄り道で聞く…"
+              rows={2}
               disabled={sending}
             />
-            <button
-              type="button"
-              onClick={() => void returnToMain()}
-              disabled={sending || !returnSummary.trim()}
-            >
-              本筋に返す
+            <button type="button" onClick={() => void sendDigression()} disabled={sending || !digDraft.trim()}>
+              寄り道へ送信
             </button>
-          </div>
-        </aside>
-      )}
+            <div className="board-return">
+              <input
+                value={returnSummary}
+                onChange={(e) => setReturnSummary(e.target.value)}
+                placeholder="本筋への短いまとめ"
+                disabled={sending}
+              />
+              <button
+                type="button"
+                onClick={() => void returnToMain()}
+                disabled={sending || !returnSummary.trim()}
+              >
+                本筋に返す
+              </button>
+            </div>
+          </aside>
+        )}
+      </div>
 
       {selection && (
         <div

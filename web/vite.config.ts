@@ -14,6 +14,7 @@ function localTasks(): Plugin {
     process.env.KEITARO_YAMAGUCHI ?? path.resolve(webDir, "../../keitaro-yamaguchi");
   const completeScript = path.join(repo, ".agent/scripts/complete_task_from_aide.py");
   const boardScript = path.join(repo, ".agent/scripts/board_messages_from_aide.py");
+  const boardChatScript = path.join(repo, ".agent/scripts/board_chat_via_agent.py");
   const progressScript = path.join(repo, ".agent/scripts/append_task_progress_from_aide.py");
 
   function runScript(
@@ -112,6 +113,23 @@ function localTasks(): Plugin {
           ];
           if (body.parent_id) out.push("--parent-id", body.parent_id);
           if (body.id) out.push("--id", body.id);
+          return out;
+        });
+      });
+      server.middlewares.use("/__local/board/chat", (req, res) => {
+        runScript(req, res, boardChatScript, (body) => {
+          const out = [
+            "--title",
+            body.title ?? "",
+            "--content",
+            body.content ?? "",
+            "--quote",
+            body.quote ?? "",
+            "--history-json",
+            body.history_json ?? "[]",
+          ];
+          if (body.workspace?.trim()) out.push("--workspace", body.workspace.trim());
+          if (body.mode?.trim()) out.push("--mode", body.mode.trim());
           return out;
         });
       });

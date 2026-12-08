@@ -321,7 +321,7 @@ cd web
 npm install
 npm run dev                      # http://127.0.0.1:5180 → /api を 8790 へプロキシ
 
-**タスクボード（手動）**: `cd api && npm run db:migrate:local` 後、TODO / In Progress の行を開く → 本筋で1通送信すると In Progress に上がる（ボードを開いただけでは上がらない）。テキスト選択で「本筋で聞く / 寄り道」。`cd web && npx tsx organize.check.ts` で notes 昇格ヘルパを確認。
+**タスクボード（手動）**: `cd api && npm run db:migrate:local` 後、TODO / In Progress の行を開く → 本筋で1通送信すると In Progress に上がる（ボードを開いただけでは上がらない）。UI は本筋キャンバス＋寄り道付箋（what-do-you-mean 参考）。テキスト選択で「本筋で聞く / 寄り道」（<kbd>m</kbd> / <kbd>d</kbd>）。`notes` に `file=…/tasks/….md` があるローカル dev では履歴は隣の `*.board.jsonl`、返答は Vite の `POST /__local/board/chat` 経由で手元の `agent -p --mode ask`（`KEITARO_YAMAGUCHI` の `.agent/scripts/board_chat_via_agent.py`）。経過行は `POST /__local/progress`。`cd web && npx tsx organize.check.ts` で notes 昇格ヘルパを確認。
 ```
 
 `ALLOW_DEV_LOGIN=true` のローカルは「ローカルで入る」（`POST /api/auth/dev-login`）。本番は Access のメール OTP → 「続ける」（`POST /api/auth/access-login`）。

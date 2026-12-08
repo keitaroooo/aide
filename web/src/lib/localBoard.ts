@@ -72,6 +72,40 @@ export async function localBoardAppend(
   return body.message;
 }
 
+export async function localBoardChat(
+  task: Task,
+  params: {
+    content: string;
+    quote?: string;
+    history: Array<{ role: string; content: string }>;
+  },
+): Promise<{ reply: string; used: string; progress_line: string }> {
+  const res = await fetch("/__local/board/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      title: task.title,
+      content: params.content,
+      quote: params.quote ?? "",
+      history_json: JSON.stringify(params.history),
+    }),
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    reply?: string;
+    used?: string;
+    progress_line?: string;
+    error?: string;
+  };
+  if (!res.ok || body.error || !body.reply) {
+    throw new Error(body.error || "board chat failed");
+  }
+  return {
+    reply: body.reply,
+    used: body.used ?? "agent",
+    progress_line: body.progress_line ?? "ボード返答",
+  };
+}
+
 export async function localAppendProgress(
   task: Task,
   line: string,
