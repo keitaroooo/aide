@@ -43,7 +43,7 @@ function localTasks(): Plugin {
 
   function sendSpawnResult(
     req: IncomingMessage | undefined,
-    res: ServerResponse,
+    res: ServerResponse | undefined,
     child: ChildProcess,
     promise: Promise<SpawnResult>,
   ) {
@@ -56,6 +56,7 @@ function localTasks(): Plugin {
       .then((run) => {
         finished = true;
         req?.off("close", onAbort);
+        if (!res || res.writableEnded) return;
         res.setHeader("content-type", "application/json");
         if (run.status !== 0) {
           res.statusCode = 400;
@@ -67,11 +68,10 @@ function localTasks(): Plugin {
       .catch((err: Error) => {
         finished = true;
         req?.off("close", onAbort);
-        if (!res.writableEnded) {
-          res.statusCode = 500;
-          res.setHeader("content-type", "application/json");
-          res.end(JSON.stringify({ error: err.message || "failed" }));
-        }
+        if (!res || res.writableEnded) return;
+        res.statusCode = 500;
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ error: err.message || "failed" }));
       });
   }
 
