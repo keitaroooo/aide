@@ -29,6 +29,10 @@ function userContentWithQuote(content: string, quote?: string): string {
     : content.trim();
 }
 
+function isComposerSubmit(e: React.KeyboardEvent) {
+  return e.key === "Enter" && !e.shiftKey;
+}
+
 async function persistLocalMove(task: Task) {
   if (!import.meta.env.DEV) return;
   const section = "In Progress" as const;
@@ -341,13 +345,16 @@ export function BoardPage() {
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (!isComposerSubmit(e)) return;
+                  e.preventDefault();
+                  if (sending || !draft.trim()) return;
+                  void sendMain(draft);
+                }}
                 placeholder="聞く…"
                 rows={3}
                 disabled={sending}
               />
-              <button type="submit" disabled={sending || !draft.trim()}>
-                送信
-              </button>
             </form>
           )}
           <div ref={threadEnd} />
@@ -376,13 +383,16 @@ export function BoardPage() {
             <textarea
               value={digDraft}
               onChange={(e) => setDigDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (!isComposerSubmit(e)) return;
+                e.preventDefault();
+                if (sending || !digDraft.trim()) return;
+                void sendDigression();
+              }}
               placeholder="聞く…"
               rows={2}
               disabled={sending}
             />
-            <button type="button" onClick={() => void sendDigression()} disabled={sending || !digDraft.trim()}>
-              寄り道へ送信
-            </button>
             <div className="board-return">
               <input
                 value={returnSummary}
