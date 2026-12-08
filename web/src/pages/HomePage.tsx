@@ -160,7 +160,6 @@ function TaskList({
   tone,
   extra,
   drag,
-  onMove,
   onBoardOpen,
 }: {
   title: string;
@@ -170,7 +169,6 @@ function TaskList({
   completingId?: string | null;
   tone: string;
   extra?: ReactNode;
-  onMove?: (task: Task, place: Place) => void;
   onBoardOpen?: (task: Task) => void;
   drag?: {
     overBeforeId: string | null;
@@ -257,6 +255,16 @@ function TaskList({
                 : undefined
             }
           >
+            {onComplete && (
+              <label className="task-check">
+                <input
+                  type="checkbox"
+                  aria-label={`完了: ${t.title}`}
+                  disabled={completingId === t.id}
+                  onChange={() => onComplete(t)}
+                />
+              </label>
+            )}
             <div
               className={`task-main${onBoardOpen ? " task-main-link" : ""}`}
               onClick={onBoardOpen ? () => onBoardOpen(t) : undefined}
@@ -277,36 +285,6 @@ function TaskList({
                 {dueOf(t) ? ` · 期限 ${dueOf(t)}` : ""}
               </div>
             </div>
-            {onMove && (
-              <div className="task-moves">
-                {title !== "In Progress" && (
-                  <button type="button" onClick={() => onMove(t, "In Progress")}>
-                    In Progress
-                  </button>
-                )}
-                {title !== "TODO" && (
-                  <button type="button" onClick={() => onMove(t, "TODO")}>
-                    TODO
-                  </button>
-                )}
-                {title !== "WANT" && (
-                  <button type="button" onClick={() => onMove(t, "WANT")}>
-                    WANT
-                  </button>
-                )}
-              </div>
-            )}
-            {onComplete && (
-              <label className="task-check">
-                <input
-                  type="checkbox"
-                  aria-label="完了"
-                  disabled={completingId === t.id}
-                  onChange={() => onComplete(t)}
-                />
-                <span>完了</span>
-              </label>
-            )}
           </div>
         );
       })}
@@ -708,7 +686,6 @@ export function HomePage() {
         completingId={completingId}
         tone={PLACE_TONE["In Progress"]}
         drag={placeDrag("In Progress")}
-        onMove={local ? moveColumn : undefined}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
       />
 
@@ -720,7 +697,6 @@ export function HomePage() {
         completingId={completingId}
         tone={PLACE_TONE.TODO}
         drag={placeDrag("TODO")}
-        onMove={local ? moveColumn : undefined}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
         extra={
           local ? (
@@ -759,7 +735,6 @@ export function HomePage() {
         completingId={completingId}
         tone={PLACE_TONE.WANT}
         drag={placeDrag("WANT")}
-        onMove={local ? moveColumn : undefined}
       />
 
       <section className="card stack">
