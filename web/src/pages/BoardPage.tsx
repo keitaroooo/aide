@@ -17,6 +17,7 @@ import {
   usesLocalFileBoard,
 } from "../lib/localBoard";
 import "./board.css";
+import { BoardMessageBody } from "../lib/boardMessageBody";
 import { promoteToInProgressPatch, shouldPromoteOnFirstMain } from "../lib/promote";
 
 type BoardMessage = LocalBoardMessage;
@@ -152,6 +153,7 @@ export function BoardPage() {
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
   const digThreadEnd = useRef<HTMLDivElement>(null);
+  const progressStackRef = useRef<HTMLDivElement>(null);
   const scrollMainToEnd = useRef(false);
   const scrollDigToEnd = useRef(false);
   const sendingRef = useRef(false);
@@ -559,9 +561,11 @@ export function BoardPage() {
   const visibleDigMessages =
     digHiddenCount > 0 ? digMessages.slice(-digVisibleCount) : digMessages;
   const metaDetail = task ? detailOf(task.notes) : "";
+  // API / tasks/*.md store 経過 newest-first; display oldest→newest (newest near the thread).
   const progressHiddenCount = Math.max(0, taskProgress.length - progressVisibleCount);
-  const visibleProgress =
+  const visibleProgressNewestFirst =
     progressHiddenCount > 0 ? taskProgress.slice(0, progressVisibleCount) : taskProgress;
+  const visibleProgress = [...visibleProgressNewestFirst].reverse();
   const showTaskStatus =
     localBoard &&
     (taskNextStep.length > 0 || taskProgress.length > 0 || taskWorkChat.length > 0);
@@ -609,33 +613,41 @@ export function BoardPage() {
               </span>
             </p>
           )}
+          {visibleProgress.length > 0 && (
+            <div className="board-task-progress">
+              <div className="board-task-progress-label muted">経過</div>
+              <div className="board-task-progress-flow" ref={progressStackRef}>
+                {progressHiddenCount > 0 && (
+                  <button
+                    type="button"
+                    className="board-history-more linkish"
+                    onClick={() =>
+                      expandOlderChunk(
+                        setProgressVisibleCount,
+                        PROGRESS_VISIBLE_CHUNK,
+                        taskProgress.length,
+                        progressStackRef.current,
+                      )
+                    }
+                  >
+                    以前を見る
+                  </button>
+                )}
+                {visibleProgress.map((line, i) => (
+                  <article
+                    key={`${i}-${line.slice(0, 32)}`}
+                    className="board-sticky board-sticky--progress"
+                  >
+                    <BoardMessageBody content={line} />
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
           {taskNextStep && (
             <p className="board-task-next">
               <span className="board-task-next-label">次の 1 手</span> {taskNextStep}
             </p>
-          )}
-          {visibleProgress.length > 0 && (
-            <div className="board-task-progress">
-              <div className="board-task-progress-label muted">経過</div>
-              <ul className="board-task-progress-list">
-                {visibleProgress.map((line, i) => (
-                  <li key={`${i}-${line.slice(0, 24)}`}>{line}</li>
-                ))}
-              </ul>
-              {progressHiddenCount > 0 && (
-                <button
-                  type="button"
-                  className="board-history-more linkish"
-                  onClick={() =>
-                    setProgressVisibleCount((c) =>
-                      Math.min(taskProgress.length, c + PROGRESS_VISIBLE_CHUNK),
-                    )
-                  }
-                >
-                  以前を見る
-                </button>
-              )}
-            </div>
           )}
         </section>
       )}
@@ -682,7 +694,7 @@ export function BoardPage() {
                     )}
                   </div>
                 ) : (
-                  <pre className="board-msg-body">{m.content}</pre>
+                  <BoardMessageBody content={m.content} />
                 )}
               </article>
             ))}
@@ -761,7 +773,7 @@ export function BoardPage() {
                       )}
                     </div>
                   ) : (
-                    <pre className="board-msg-body">{m.content}</pre>
+                    <BoardMessageBody content={m.content} />
                   )}
                 </article>
               ))}

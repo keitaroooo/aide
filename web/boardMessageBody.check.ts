@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { segmentBoardMessageContent } from "./src/lib/boardMessageBody.tsx";
+
+const segs = segmentBoardMessageContent(
+  "Hi\n![pic](https://ex.com/a.png)\nGo [docs](https://ex.com/d) or https://ex.com/bare",
+);
+assert.equal(segs[0].type, "text");
+assert.match((segs[0] as { value: string }).value, /^Hi\n/);
+assert.deepEqual(segs[1], {
+  type: "image",
+  alt: "pic",
+  src: "https://ex.com/a.png",
+});
+assert.deepEqual(segs[2], { type: "text", value: "\nGo " });
+assert.deepEqual(segs[3], {
+  type: "link",
+  label: "docs",
+  href: "https://ex.com/d",
+});
+assert.deepEqual(segs[4], { type: "text", value: " or " });
+assert.deepEqual(segs[5], {
+  type: "link",
+  label: "https://ex.com/bare",
+  href: "https://ex.com/bare",
+});
+assert.equal(
+  segmentBoardMessageContent("![x](javascript:alert(1))")[0].type,
+  "text",
+);
