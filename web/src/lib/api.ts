@@ -167,4 +167,15 @@ export const client = {
       method: "POST",
       body: JSON.stringify({ digression_id: digressionId, summary }),
     }),
+  boardChat: (body: {
+    title: string;
+    notes?: string | null;
+    history: Array<{ role: string; content: string }>;
+    content: string;
+    quote?: string;
+  }) =>
+    api<{ reply: string; used: string; progress_line: string }>("/api/board/chat", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

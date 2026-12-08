@@ -51,23 +51,28 @@ function taskContext(task: Task): string {
   return parts.join("\n");
 }
 
-export async function runBoardChat(
-  env: Env,
-  user: User,
-  task: Task,
-  userContent: string,
-  parentId: string | null,
-  quote?: string,
-): Promise<{ reply: string; used: "openai" | "workers-ai" | "heuristic" }> {
-  const body =
-    quote?.trim() ?
+export function formatBoardUserContent(userContent: string, quote?: string): string {
+  return quote?.trim() ?
       `（選択引用）\n> ${quote.trim()}\n\n${userContent.trim()}`
     : userContent.trim();
+}
 
-  const thread =
-    parentId ?
-      await listBoardThread(env.DB, user.id, task.id, parentId)
-    : (await listBoardMessages(env.DB, user.id, task.id)).filter((m) => m.parent_id === null);
+/** One short line for tasks/*.md ## 経過 */
+export function progressLineFromReply(reply: string): string {
+  const flat = reply.replace(/\s+/g, " ").trim();
+  const max = 100;
+  const body = flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+  return body ? `ボード: ${body}` : "ボード: 会話を記録";
+}
+
+export async function runBoardChatWithHistory(
+  env: Env,
+  task: Task,
+  thread: Array<{ role: string; content: string }>,
+  userContent: string,
+  quote?: string,
+): Promise<{ reply: string; used: "openai" | "workers-ai" | "heuristic"; progress_line: string }> {
+  const body = formatBoardUserContent(userContent, quote);
 
   const messages = [
     { role: "system", content: `${SYSTEM}\n\n${taskContext(task)}` },
@@ -81,10 +86,29 @@ export async function runBoardChat(
       env.OPENAI_API_KEY ?
         await callOpenAICompatible(env, messages)
       : await callWorkersAI(env, messages);
-    return { reply: reply || "了解です。", used };
+    const text = reply || "了解です。";
+    return { reply: text, used, progress_line: progressLineFromReply(text) };
   } catch {
-    return { reply: heuristicBoardReply(task, body), used: "heuristic" };
+    const text = heuristicBoardReply(task, body);
+    return { reply: text, used: "heuristic", progress_line: progressLineFromReply(text) };
   }
+}
+
+export async function runBoardChat(
+  env: Env,
+  user: User,
+  task: Task,
+  userContent: string,
+  parentId: string | null,
+  quote?: string,
+): Promise<{ reply: string; used: "openai" | "workers-ai" | "heuristic" }> {
+  const thread =
+    parentId ?
+      await listBoardThread(env.DB, user.id, task.id, parentId)
+    : (await listBoardMessages(env.DB, user.id, task.id)).filter((m) => m.parent_id === null);
+
+  const { reply, used } = await runBoardChatWithHistory(env, task, thread, userContent, quote);
+  return { reply, used };
 }
 
 export async function saveBoardExchange(
@@ -96,10 +120,7 @@ export async function saveBoardExchange(
   quote: string | undefined,
   task: Task,
 ): Promise<{ userMsg: BoardMessage; assistantMsg: BoardMessage; used: string }> {
-  const body =
-    quote?.trim() ?
-      `（選択引用）\n> ${quote.trim()}\n\n${userContent.trim()}`
-    : userContent.trim();
+  const body = formatBoardUserContent(userContent, quote);
 
   const { reply, used } = await runBoardChat(env, user, task, userContent, parentId, quote);
 

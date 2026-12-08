@@ -3,14 +3,16 @@ import { Link, useParams } from "react-router-dom";
 import { columnOf, detailOf } from "../organize";
 import { client, type Task } from "../lib/api";
 import type { Horizon } from "../lib/api";
+import {
+  localAppendProgress,
+  localBoardAppend,
+  localBoardList,
+  type LocalBoardMessage,
+  usesLocalFileBoard,
+} from "../lib/localBoard";
+import { promoteToInProgressPatch, shouldPromoteOnFirstMain } from "../lib/promote";
 
-type BoardMessage = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  parent_id: string | null;
-  created_at: string;
-};
+type BoardMessage = LocalBoardMessage;
 
 type SelectionMenu = {
   text: string;
@@ -18,6 +20,12 @@ type SelectionMenu = {
   x: number;
   y: number;
 };
+
+function userContentWithQuote(content: string, quote?: string): string {
+  return quote?.trim() ?
+      `（選択引用）\n> ${quote.trim()}\n\n${content.trim()}`
+    : content.trim();
+}
 
 async function persistLocalMove(task: Task) {
   if (!import.meta.env.DEV) return;
@@ -63,11 +71,23 @@ export function BoardPage() {
   const [returnSummary, setReturnSummary] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
 
+  const localBoard = task ? usesLocalFileBoard(task) : false;
+
   async function load() {
     if (!taskId) return;
     const data = await client.board(taskId);
     setTask(data.task);
-    setMessages(data.messages);
+    if (usesLocalFileBoard(data.task)) {
+      const loc = await localBoardList(data.task);
+      if (!loc.matched) {
+        setMessages([]);
+        setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
+      } else {
+        setMessages(loc.messages);
+      }
+    } else {
+      setMessages(data.messages);
+    }
   }
 
   useEffect(() => {
@@ -120,15 +140,61 @@ export function BoardPage() {
     });
   }
 
+  async function maybePromoteOnFirstMain(current: Task, mainThread: BoardMessage[]) {
+    if (!shouldPromoteOnFirstMain(current) || mainThread.length > 0) {
+      return { task: current, promoted: false };
+    }
+    const { task: updated } = await client.patchTask(current.id, promoteToInProgressPatch(current));
+    setTask(updated);
+    return { task: updated, promoted: true };
+  }
+
   async function sendMain(content: string, quoteAnchor?: string, quote?: string) {
-    if (!taskId || !content.trim()) return;
+    if (!taskId || !content.trim() || !task) return;
     setSending(true);
     setError(null);
+    const quoteText = quote ?? (quoteAnchor ? selection?.text : undefined);
+    const mainThread = messages.filter((m) => m.parent_id === null);
     try {
+      if (localBoard) {
+        let current = task;
+        let promoted = false;
+        if (shouldPromoteOnFirstMain(current) && mainThread.length === 0) {
+          const p = await maybePromoteOnFirstMain(current, mainThread);
+          current = p.task;
+          promoted = p.promoted;
+        }
+        const userBody = userContentWithQuote(content, quoteText);
+        const userMsg = await localBoardAppend(current, {
+          id: crypto.randomUUID(),
+          role: "user",
+          content: userBody,
+          parent_id: null,
+        });
+        const chat = await client.boardChat({
+          title: current.title,
+          notes: current.notes,
+          history: mainThread.map((m) => ({ role: m.role, content: m.content })),
+          content: content.trim(),
+          quote: quoteText,
+        });
+        const assistantMsg = await localBoardAppend(current, {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: chat.reply,
+          parent_id: null,
+        });
+        await localAppendProgress(current, chat.progress_line);
+        setMessages((cur) => [...cur, userMsg, assistantMsg]);
+        setDraft("");
+        if (promoted) await persistLocalMove(current);
+        return;
+      }
+
       const res = await client.boardSend(taskId, {
         content: content.trim(),
         parent_id: null,
-        quote: quote ?? (quoteAnchor ? selection?.text : undefined),
+        quote: quoteText,
       });
       setTask(res.task);
       setMessages((cur) => [...cur, ...res.messages]);
@@ -147,10 +213,35 @@ export function BoardPage() {
   }
 
   async function sendDigression() {
-    if (!taskId || !digressionId || !digDraft.trim()) return;
+    if (!taskId || !digressionId || !digDraft.trim() || !task) return;
     setSending(true);
     setError(null);
+    const digThread = messages.filter((m) => m.parent_id === digressionId);
     try {
+      if (localBoard) {
+        const userMsg = await localBoardAppend(task, {
+          id: crypto.randomUUID(),
+          role: "user",
+          content: digDraft.trim(),
+          parent_id: digressionId,
+        });
+        const chat = await client.boardChat({
+          title: task.title,
+          notes: task.notes,
+          history: digThread.map((m) => ({ role: m.role, content: m.content })),
+          content: digDraft.trim(),
+        });
+        const assistantMsg = await localBoardAppend(task, {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: chat.reply,
+          parent_id: digressionId,
+        });
+        setMessages((cur) => [...cur, userMsg, assistantMsg]);
+        setDigDraft("");
+        return;
+      }
+
       const res = await client.boardSend(taskId, {
         content: digDraft.trim(),
         parent_id: digressionId,
@@ -165,11 +256,36 @@ export function BoardPage() {
   }
 
   async function returnToMain() {
-    if (!taskId || !digressionId || !returnSummary.trim()) return;
+    if (!taskId || !digressionId || !returnSummary.trim() || !task) return;
     setSending(true);
     setError(null);
+    const summary = returnSummary.trim();
+    const userLine = `（寄り道から本筋へ）\n${summary}`;
     try {
-      const res = await client.boardReturn(taskId, digressionId, returnSummary.trim());
+      if (localBoard) {
+        const userMsg = await localBoardAppend(task, {
+          id: crypto.randomUUID(),
+          role: "user",
+          content: userLine,
+          parent_id: null,
+        });
+        const assistantMsg = await localBoardAppend(task, {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: "本筋に戻しました。続きをどうぞ。",
+          parent_id: null,
+        });
+        const progressLine =
+          summary.length > 80 ? `ボード: 寄り道から本筋へ — ${summary.slice(0, 79)}…` : `ボード: 寄り道から本筋へ — ${summary}`;
+        await localAppendProgress(task, progressLine);
+        setMessages((cur) => [...cur, userMsg, assistantMsg]);
+        setDigressionId(null);
+        setReturnSummary("");
+        setDigDraft("");
+        return;
+      }
+
+      const res = await client.boardReturn(taskId, digressionId, summary);
       setMessages((cur) => [...cur, ...res.messages]);
       setDigressionId(null);
       setReturnSummary("");
@@ -198,9 +314,16 @@ export function BoardPage() {
           <p className="muted board-meta">
             {columnOf(task)}
             {detailOf(task.notes) ? ` · ${detailOf(task.notes)}` : ""}
+            {import.meta.env.DEV && localBoard ? " · ローカル board.jsonl" : ""}
           </p>
         )}
       </header>
+
+      {import.meta.env.DEV && task && !localBoard && (
+        <p className="muted">
+          ローカル履歴を使うには notes の <code>file=…/tasks/….md</code>（または source_ref が tasks/*.md）が必要です。いまは D1 ボードです。
+        </p>
+      )}
 
       {error && <p className="board-error">{error}</p>}
 

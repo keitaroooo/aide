@@ -12,11 +12,14 @@ const webDir = path.dirname(fileURLToPath(import.meta.url));
 function localTasks(): Plugin {
   const repo =
     process.env.KEITARO_YAMAGUCHI ?? path.resolve(webDir, "../../keitaro-yamaguchi");
-  const script = path.join(repo, ".agent/scripts/complete_task_from_aide.py");
+  const completeScript = path.join(repo, ".agent/scripts/complete_task_from_aide.py");
+  const boardScript = path.join(repo, ".agent/scripts/board_messages_from_aide.py");
+  const progressScript = path.join(repo, ".agent/scripts/append_task_progress_from_aide.py");
 
   function runScript(
     req: IncomingMessage,
     res: ServerResponse,
+    script: string,
     args: (body: Record<string, string>) => string[],
   ) {
     if (req.method !== "POST") {
@@ -50,7 +53,7 @@ function localTasks(): Plugin {
     name: "aide-local-tasks",
     configureServer(server) {
       server.middlewares.use("/__local/complete", (req, res) => {
-        runScript(req, res, (body) => [
+        runScript(req, res, completeScript, (body) => [
           "--source-ref",
           body.source_ref ?? "",
           "--title",
@@ -60,7 +63,7 @@ function localTasks(): Plugin {
         ]);
       });
       server.middlewares.use("/__local/add", (req, res) => {
-        runScript(req, res, (body) => [
+        runScript(req, res, completeScript, (body) => [
           "--add",
           "--domain",
           body.domain ?? "",
@@ -71,7 +74,7 @@ function localTasks(): Plugin {
         ]);
       });
       server.middlewares.use("/__local/move", (req, res) => {
-        runScript(req, res, (body) => [
+        runScript(req, res, completeScript, (body) => [
           "--move",
           "--source-ref",
           body.source_ref ?? "",
@@ -84,6 +87,49 @@ function localTasks(): Plugin {
           "--before-title",
           body.before_title ?? "",
         ]);
+      });
+      server.middlewares.use("/__local/board/list", (req, res) => {
+        runScript(req, res, boardScript, (body) => [
+          "--list",
+          "--source-ref",
+          body.source_ref ?? "",
+          "--notes",
+          body.notes ?? "",
+        ]);
+      });
+      server.middlewares.use("/__local/board/append", (req, res) => {
+        runScript(req, res, boardScript, (body) => {
+          const out = [
+            "--append",
+            "--source-ref",
+            body.source_ref ?? "",
+            "--notes",
+            body.notes ?? "",
+            "--role",
+            body.role ?? "",
+            "--content",
+            body.content ?? "",
+          ];
+          if (body.parent_id) out.push("--parent-id", body.parent_id);
+          if (body.id) out.push("--id", body.id);
+          return out;
+        });
+      });
+      server.middlewares.use("/__local/progress", (req, res) => {
+        runScript(req, res, progressScript, (body) => {
+          const out = [
+            "--source-ref",
+            body.source_ref ?? "",
+            "--title",
+            body.title ?? "",
+            "--notes",
+            body.notes ?? "",
+            "--line",
+            body.line ?? "",
+          ];
+          if (body.next_step) out.push("--next-step", body.next_step);
+          return out;
+        });
       });
     },
   };

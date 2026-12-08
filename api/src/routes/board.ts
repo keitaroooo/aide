@@ -1,4 +1,4 @@
-import { saveBoardExchange } from "../board";
+import { runBoardChatWithHistory, saveBoardExchange } from "../board";
 import {
   addBoardMessage,
   countBoardMainMessages,
@@ -12,6 +12,45 @@ import { error, id, json } from "../types";
 import { requireUser } from "../auth/session";
 
 export async function handleBoard(req: Request, env: Env, path: string): Promise<Response | null> {
+  if (path === "/api/board/chat" && req.method === "POST") {
+    const user = await requireUser(env, req);
+    if (user instanceof Response) return user;
+    const body = (await req.json()) as {
+      title?: string;
+      notes?: string | null;
+      due_at?: string | null;
+      history?: Array<{ role: string; content: string }>;
+      content?: string;
+      quote?: string;
+    };
+    if (!body.title?.trim() || !body.content?.trim()) return error("title and content required");
+    const task = {
+      id: "",
+      user_id: user.id,
+      title: body.title.trim(),
+      notes: body.notes ?? null,
+      horizon: "soon" as Horizon,
+      due_at: body.due_at ?? null,
+      domain: null,
+      status: "open",
+      source: "local",
+      source_ref: null,
+      created_at: "",
+      updated_at: "",
+    };
+    const history = (body.history ?? []).filter(
+      (m) => (m.role === "user" || m.role === "assistant") && m.content?.trim(),
+    );
+    const result = await runBoardChatWithHistory(
+      env,
+      task,
+      history,
+      body.content.trim(),
+      body.quote,
+    );
+    return json(result);
+  }
+
   const boardGet = path.match(/^\/api\/tasks\/([^/]+)\/board$/);
   if (boardGet && req.method === "GET") {
     const user = await requireUser(env, req);
