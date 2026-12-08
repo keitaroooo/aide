@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,12 +19,60 @@ function localTasks(): Plugin {
   const progressScript = path.join(repo, ".agent/scripts/append_task_progress_from_aide.py");
   const renameScript = path.join(repo, ".agent/scripts/rename_task_from_aide.py");
 
+  type SpawnResult = { status: number | null; stdout: string; stderr: string };
+
   function spawnPython(script: string, args: string[] = []) {
-    return spawnSync("python3", [script, ...args], {
-      encoding: "utf8",
+    const child = spawn("python3", [script, ...args], {
       cwd: repo,
       env: { ...process.env, KEITARO_YAMAGUCHI: repo },
     });
+    const promise = new Promise<SpawnResult>((resolve, reject) => {
+      let stdout = "";
+      let stderr = "";
+      child.stdout?.on("data", (c: Buffer | string) => {
+        stdout += c;
+      });
+      child.stderr?.on("data", (c: Buffer | string) => {
+        stderr += c;
+      });
+      child.on("error", reject);
+      child.on("close", (status) => resolve({ status, stdout, stderr }));
+    });
+    return { child, promise };
+  }
+
+  function sendSpawnResult(
+    req: IncomingMessage | undefined,
+    res: ServerResponse,
+    child: ChildProcess,
+    promise: Promise<SpawnResult>,
+  ) {
+    let finished = false;
+    const onAbort = () => {
+      if (!finished) child.kill();
+    };
+    req?.on("close", onAbort);
+    void promise
+      .then((run) => {
+        finished = true;
+        req?.off("close", onAbort);
+        res.setHeader("content-type", "application/json");
+        if (run.status !== 0) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: (run.stderr || run.stdout || "failed").trim() }));
+          return;
+        }
+        res.end(run.stdout || "{}");
+      })
+      .catch((err: Error) => {
+        finished = true;
+        req?.off("close", onAbort);
+        if (!res.writableEnded) {
+          res.statusCode = 500;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify({ error: err.message || "failed" }));
+        }
+      });
   }
 
   function runScript(
@@ -49,14 +97,8 @@ function localTasks(): Plugin {
         res.end(JSON.stringify({ error: "invalid json" }));
         return;
       }
-      const run = spawnPython(script, args(body));
-      res.setHeader("content-type", "application/json");
-      if (run.status !== 0) {
-        res.statusCode = 400;
-        res.end(JSON.stringify({ error: (run.stderr || run.stdout || "failed").trim() }));
-        return;
-      }
-      res.end(run.stdout || "{}");
+      const { child, promise } = spawnPython(script, args(body));
+      sendSpawnResult(req, res, child, promise);
     });
   }
 
@@ -66,15 +108,9 @@ function localTasks(): Plugin {
     return q === -1 ? url : url.slice(0, q);
   }
 
-  function respondHome(res: ServerResponse) {
-    const run = spawnPython(homeScript);
-    res.setHeader("content-type", "application/json");
-    if (run.status !== 0) {
-      res.statusCode = 400;
-      res.end(JSON.stringify({ error: (run.stderr || run.stdout || "failed").trim() }));
-      return;
-    }
-    res.end(run.stdout || "{}");
+  function respondHome(req: IncomingMessage, res: ServerResponse) {
+    const { child, promise } = spawnPython(homeScript);
+    sendSpawnResult(req, res, child, promise);
   }
 
   return {
@@ -97,10 +133,10 @@ function localTasks(): Plugin {
           if (req.method === "POST") {
             const chunks: Buffer[] = [];
             req.on("data", (c: Buffer) => chunks.push(c));
-            req.on("end", () => respondHome(res));
+            req.on("end", () => respondHome(req, res));
             return;
           }
-          respondHome(res);
+          respondHome(req, res);
           return;
         }
 
