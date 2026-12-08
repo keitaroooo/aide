@@ -59,119 +59,157 @@ function localTasks(): Plugin {
     });
   }
 
+  function localPathname(url: string | undefined): string {
+    if (!url) return "";
+    const q = url.indexOf("?");
+    return q === -1 ? url : url.slice(0, q);
+  }
+
+  function respondHome(res: ServerResponse) {
+    const run = spawnPython(homeScript);
+    res.setHeader("content-type", "application/json");
+    if (run.status !== 0) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ error: (run.stderr || run.stdout || "failed").trim() }));
+      return;
+    }
+    res.end(run.stdout || "{}");
+  }
+
   return {
     name: "aide-local-tasks",
+    enforce: "pre",
     configureServer(server) {
-      server.middlewares.use("/__local/home", (req, res) => {
-        if (req.method !== "GET" && req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
+      server.middlewares.use((req, res, next) => {
+        const pathname = localPathname(req.url);
+        if (!pathname.startsWith("/__local/")) {
+          next();
           return;
         }
-        const run = spawnPython(homeScript);
+
+        if (pathname === "/__local/home") {
+          if (req.method !== "GET" && req.method !== "POST") {
+            res.statusCode = 405;
+            res.end();
+            return;
+          }
+          if (req.method === "POST") {
+            const chunks: Buffer[] = [];
+            req.on("data", (c: Buffer) => chunks.push(c));
+            req.on("end", () => respondHome(res));
+            return;
+          }
+          respondHome(res);
+          return;
+        }
+
+        if (pathname === "/__local/complete") {
+          runScript(req, res, completeScript, (body) => [
+            "--source-ref",
+            body.source_ref ?? "",
+            "--title",
+            body.title ?? "",
+            "--notes",
+            body.notes ?? "",
+          ]);
+          return;
+        }
+        if (pathname === "/__local/add") {
+          runScript(req, res, completeScript, (body) => [
+            "--add",
+            "--domain",
+            body.domain ?? "",
+            "--section",
+            body.section ?? "TODO",
+            "--title",
+            body.title ?? "",
+          ]);
+          return;
+        }
+        if (pathname === "/__local/move") {
+          runScript(req, res, completeScript, (body) => [
+            "--move",
+            "--source-ref",
+            body.source_ref ?? "",
+            "--title",
+            body.title ?? "",
+            "--notes",
+            body.notes ?? "",
+            "--section",
+            body.section ?? "TODO",
+            "--before-title",
+            body.before_title ?? "",
+          ]);
+          return;
+        }
+        if (pathname === "/__local/board/list") {
+          runScript(req, res, boardScript, (body) => [
+            "--list",
+            "--source-ref",
+            body.source_ref ?? "",
+            "--notes",
+            body.notes ?? "",
+          ]);
+          return;
+        }
+        if (pathname === "/__local/board/append") {
+          runScript(req, res, boardScript, (body) => {
+            const out = [
+              "--append",
+              "--source-ref",
+              body.source_ref ?? "",
+              "--notes",
+              body.notes ?? "",
+              "--role",
+              body.role ?? "",
+              "--content",
+              body.content ?? "",
+            ];
+            if (body.parent_id) out.push("--parent-id", body.parent_id);
+            if (body.id) out.push("--id", body.id);
+            return out;
+          });
+          return;
+        }
+        if (pathname === "/__local/board/chat") {
+          runScript(req, res, boardChatScript, (body) => {
+            const out = [
+              "--title",
+              body.title ?? "",
+              "--content",
+              body.content ?? "",
+              "--quote",
+              body.quote ?? "",
+              "--history-json",
+              body.history_json ?? "[]",
+            ];
+            if (body.workspace?.trim()) out.push("--workspace", body.workspace.trim());
+            if (body.mode?.trim()) out.push("--mode", body.mode.trim());
+            return out;
+          });
+          return;
+        }
+        if (pathname === "/__local/progress") {
+          runScript(req, res, progressScript, (body) => {
+            const out = [
+              "--source-ref",
+              body.source_ref ?? "",
+              "--title",
+              body.title ?? "",
+              "--notes",
+              body.notes ?? "",
+              "--line",
+              body.line ?? "",
+            ];
+            if (body.next_step) out.push("--next-step", body.next_step);
+            return out;
+          });
+          return;
+        }
+
+        res.statusCode = 404;
         res.setHeader("content-type", "application/json");
-        if (run.status !== 0) {
-          res.statusCode = 400;
-          res.end(JSON.stringify({ error: (run.stderr || run.stdout || "failed").trim() }));
-          return;
-        }
-        res.end(run.stdout || "{}");
-      });
-      server.middlewares.use("/__local/complete", (req, res) => {
-        runScript(req, res, completeScript, (body) => [
-          "--source-ref",
-          body.source_ref ?? "",
-          "--title",
-          body.title ?? "",
-          "--notes",
-          body.notes ?? "",
-        ]);
-      });
-      server.middlewares.use("/__local/add", (req, res) => {
-        runScript(req, res, completeScript, (body) => [
-          "--add",
-          "--domain",
-          body.domain ?? "",
-          "--section",
-          body.section ?? "TODO",
-          "--title",
-          body.title ?? "",
-        ]);
-      });
-      server.middlewares.use("/__local/move", (req, res) => {
-        runScript(req, res, completeScript, (body) => [
-          "--move",
-          "--source-ref",
-          body.source_ref ?? "",
-          "--title",
-          body.title ?? "",
-          "--notes",
-          body.notes ?? "",
-          "--section",
-          body.section ?? "TODO",
-          "--before-title",
-          body.before_title ?? "",
-        ]);
-      });
-      server.middlewares.use("/__local/board/list", (req, res) => {
-        runScript(req, res, boardScript, (body) => [
-          "--list",
-          "--source-ref",
-          body.source_ref ?? "",
-          "--notes",
-          body.notes ?? "",
-        ]);
-      });
-      server.middlewares.use("/__local/board/append", (req, res) => {
-        runScript(req, res, boardScript, (body) => {
-          const out = [
-            "--append",
-            "--source-ref",
-            body.source_ref ?? "",
-            "--notes",
-            body.notes ?? "",
-            "--role",
-            body.role ?? "",
-            "--content",
-            body.content ?? "",
-          ];
-          if (body.parent_id) out.push("--parent-id", body.parent_id);
-          if (body.id) out.push("--id", body.id);
-          return out;
-        });
-      });
-      server.middlewares.use("/__local/board/chat", (req, res) => {
-        runScript(req, res, boardChatScript, (body) => {
-          const out = [
-            "--title",
-            body.title ?? "",
-            "--content",
-            body.content ?? "",
-            "--quote",
-            body.quote ?? "",
-            "--history-json",
-            body.history_json ?? "[]",
-          ];
-          if (body.workspace?.trim()) out.push("--workspace", body.workspace.trim());
-          if (body.mode?.trim()) out.push("--mode", body.mode.trim());
-          return out;
-        });
-      });
-      server.middlewares.use("/__local/progress", (req, res) => {
-        runScript(req, res, progressScript, (body) => {
-          const out = [
-            "--source-ref",
-            body.source_ref ?? "",
-            "--title",
-            body.title ?? "",
-            "--notes",
-            body.notes ?? "",
-            "--line",
-            body.line ?? "",
-          ];
-          if (body.next_step) out.push("--next-step", body.next_step);
-          return out;
-        });
+        res.end(JSON.stringify({ error: "not found" }));
       });
     },
   };

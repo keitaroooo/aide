@@ -23,6 +23,29 @@ import {
 
 type CalEvent = { id: string; title: string; start_at: string | null; day?: string };
 
+type LocalHomePayload = {
+  inbox: Task[];
+  soon: Task[];
+  should: Task[];
+  someday: Task[];
+  today?: string;
+  timezone?: string;
+  source: "md";
+  error?: string;
+};
+
+function isLocalHomePayload(data: unknown): data is LocalHomePayload {
+  if (!data || typeof data !== "object") return false;
+  const d = data as Record<string, unknown>;
+  if (d.source !== "md") return false;
+  return (
+    Array.isArray(d.inbox) &&
+    Array.isArray(d.soon) &&
+    Array.isArray(d.should) &&
+    Array.isArray(d.someday)
+  );
+}
+
 function formatDayLabel(ymd: string, today: string, timeZone: string): string {
   if (ymd === today) return "今日";
   const tomYmd = new Intl.DateTimeFormat("en-CA", {
@@ -316,21 +339,37 @@ export function HomePage() {
 
   async function loadHome() {
     if (local) {
-      const res = await fetch("/__local/home");
-      const data = (await res.json().catch(() => ({}))) as {
-        inbox?: Task[];
-        soon?: Task[];
-        should?: Task[];
-        someday?: Task[];
-        today?: string;
-        timezone?: string;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "home load failed");
-      setInbox(data.inbox ?? []);
-      setSoon(data.soon ?? []);
-      setShould(data.should ?? []);
-      setSomeday(data.someday ?? []);
+      const res = await fetch("/__local/home", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      const ct = res.headers.get("content-type") ?? "";
+      let data: unknown = null;
+      if (ct.includes("application/json")) {
+        data = await res.json().catch(() => null);
+      }
+      if (!res.ok) {
+        const err =
+          data &&
+          typeof data === "object" &&
+          "error" in data &&
+          typeof (data as { error: unknown }).error === "string"
+            ? (data as { error: string }).error
+            : `home load failed (${res.status})`;
+        setNotice(err);
+        throw new Error(err);
+      }
+      if (!isLocalHomePayload(data)) {
+        const err =
+          "ローカル home が正しい JSON ではない（dev サーバの /__local を確認）";
+        setNotice(err);
+        throw new Error(err);
+      }
+      setInbox(data.inbox);
+      setSoon(data.soon);
+      setShould(data.should);
+      setSomeday(data.someday);
       setToday(data.today ?? "");
       setTimezone(data.timezone ?? user?.timezone ?? "Asia/Tokyo");
       const items = [
@@ -373,7 +412,7 @@ export function HomePage() {
   }
 
   useEffect(() => {
-    void loadHome();
+    void loadHome().catch(() => {});
   }, []);
 
   useEffect(() => {
