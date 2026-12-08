@@ -591,10 +591,18 @@ export function BoardPage() {
               className="board-other-progress-item linkish"
               onClick={() => navigate(`/tasks/${t.id}/board`)}
             >
+              <span
+                className={
+                  t.board_awaiting_reply
+                    ? "board-other-progress-mark board-other-progress-mark--awaiting"
+                    : "board-other-progress-mark board-other-progress-mark--idle"
+                }
+                aria-label={t.board_awaiting_reply ? "回答待ち" : "返答待ちなし"}
+                title={t.board_awaiting_reply ? "回答待ち" : "最新は Aide 側（または未送信）"}
+              >
+                {t.board_awaiting_reply ? "待" : "・"}
+              </span>
               <span className="board-other-progress-title">{t.title}</span>
-              {t.board_awaiting_reply && (
-                <span className="board-other-progress-awaiting">回答待ち</span>
-              )}
             </button>
           ))}
         </nav>
