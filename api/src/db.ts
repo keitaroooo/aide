@@ -180,6 +180,24 @@ export async function findTaskBySource(
     .first<Task>();
 }
 
+/** Align legacy random ids with md+sha ids from keitaro-yamaguchi home script. */
+export async function retaskId(
+  db: D1Database,
+  userId: string,
+  fromId: string,
+  toId: string,
+): Promise<void> {
+  if (fromId === toId) return;
+  const taken = await getTask(db, userId, toId);
+  if (taken) return;
+  await db.batch([
+    db
+      .prepare(`UPDATE board_messages SET task_id = ? WHERE user_id = ? AND task_id = ?`)
+      .bind(toId, userId, fromId),
+    db.prepare(`UPDATE tasks SET id = ? WHERE user_id = ? AND id = ?`).bind(toId, userId, fromId),
+  ]);
+}
+
 export async function listEvents(db: D1Database, userId: string): Promise<CalEvent[]> {
   const res = await db
     .prepare(`SELECT * FROM events WHERE user_id = ? ORDER BY start_at ASC`)

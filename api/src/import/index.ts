@@ -1,4 +1,14 @@
-import { createTask, findEventBySource, findTaskBySource, insertEvent, updateEventTimes, updateTask } from "../db";
+import {
+  createTask,
+  findEventBySource,
+  findTaskBySource,
+  getTask,
+  insertEvent,
+  retaskId,
+  updateEventTimes,
+  updateTask,
+} from "../db";
+import { mdStableId } from "../mdStableId";
 import type { Env, Horizon, User } from "../types";
 import { id, isHorizon } from "../types";
 
@@ -33,10 +43,11 @@ export async function importMdLists(
       item.horizon && isHorizon(item.horizon) ? item.horizon : "someday";
     const done = Boolean(item.done);
 
-    const existing = await findTaskBySource(env.DB, user.id, "md_list", source_ref);
+    const stableId = await mdStableId(source_ref);
+    let existing = await findTaskBySource(env.DB, user.id, "md_list", source_ref);
     if (!existing) {
       const task = await createTask(env.DB, {
-        id: id(),
+        id: stableId,
         user_id: user.id,
         title,
         notes,
@@ -50,6 +61,11 @@ export async function importMdLists(
         completed++;
       }
       continue;
+    }
+
+    if (existing.id !== stableId) {
+      await retaskId(env.DB, user.id, existing.id, stableId);
+      existing = (await getTask(env.DB, user.id, stableId)) ?? existing;
     }
 
     const patch: Partial<{

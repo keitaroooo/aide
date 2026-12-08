@@ -20,7 +20,7 @@
 
 ホームは **In Progress / TODO / WANT / SCHEDULE**。label（GitHub 相当）で絞る。Google カレンダーから完全移行できたら SCHEDULE を2番目（TODO / SCHEDULE / WANT）にする。
 
-公開 URL は読み取り専用。ローカル（`npm run dev`）だけ各行の右に完了のチェックがあり、`task-list.md` を `[x]` に、`tasks/*.md` を `status: done` にする。本番は Cloudflare の Git 連携。Pages `aide` は root `web`、build `npm run build`、output `dist`。Worker `aide-api` は root `api`、deploy `npx wrangler d1 migrations apply aide --remote && npx wrangler deploy`。本番ブランチは main。GitHub Actions の secret は使わない。
+公開 URL は読み取り専用。ローカル（`npm run dev`）の一覧は keitaro-yamaguchi の md（`home_from_md_for_aide.py` · `/__local/home`）が正本で、D1 の `/api/home` は予定などだけ拾う。各行の右の完了チェックは `task-list.md` を `[x]` に、`tasks/*.md` を `status: done` にする。本番は Cloudflare の Git 連携。Pages `aide` は root `web`、build `npm run build`、output `dist`。Worker `aide-api` は root `api`、deploy `npx wrangler d1 migrations apply aide --remote && npx wrangler deploy`。本番ブランチは main。GitHub Actions の secret は使わない。
 
 | UI | 中身 | 保存 |
 |----|------|------|

@@ -13,9 +13,18 @@ function localTasks(): Plugin {
   const repo =
     process.env.KEITARO_YAMAGUCHI ?? path.resolve(webDir, "../../keitaro-yamaguchi");
   const completeScript = path.join(repo, ".agent/scripts/complete_task_from_aide.py");
+  const homeScript = path.join(repo, ".agent/scripts/home_from_md_for_aide.py");
   const boardScript = path.join(repo, ".agent/scripts/board_messages_from_aide.py");
   const boardChatScript = path.join(repo, ".agent/scripts/board_chat_via_agent.py");
   const progressScript = path.join(repo, ".agent/scripts/append_task_progress_from_aide.py");
+
+  function spawnPython(script: string, args: string[] = []) {
+    return spawnSync("python3", [script, ...args], {
+      encoding: "utf8",
+      cwd: repo,
+      env: { ...process.env, KEITARO_YAMAGUCHI: repo },
+    });
+  }
 
   function runScript(
     req: IncomingMessage,
@@ -39,7 +48,7 @@ function localTasks(): Plugin {
         res.end(JSON.stringify({ error: "invalid json" }));
         return;
       }
-      const run = spawnSync("python3", [script, ...args(body)], { encoding: "utf8" });
+      const run = spawnPython(script, args(body));
       res.setHeader("content-type", "application/json");
       if (run.status !== 0) {
         res.statusCode = 400;
@@ -53,6 +62,21 @@ function localTasks(): Plugin {
   return {
     name: "aide-local-tasks",
     configureServer(server) {
+      server.middlewares.use("/__local/home", (req, res) => {
+        if (req.method !== "GET" && req.method !== "POST") {
+          res.statusCode = 405;
+          res.end();
+          return;
+        }
+        const run = spawnPython(homeScript);
+        res.setHeader("content-type", "application/json");
+        if (run.status !== 0) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: (run.stderr || run.stdout || "failed").trim() }));
+          return;
+        }
+        res.end(run.stdout || "{}");
+      });
       server.middlewares.use("/__local/complete", (req, res) => {
         runScript(req, res, completeScript, (body) => [
           "--source-ref",

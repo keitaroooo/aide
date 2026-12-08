@@ -315,6 +315,53 @@ export function HomePage() {
   const local = import.meta.env.DEV;
 
   async function loadHome() {
+    if (local) {
+      const res = await fetch("/__local/home");
+      const data = (await res.json().catch(() => ({}))) as {
+        inbox?: Task[];
+        soon?: Task[];
+        should?: Task[];
+        someday?: Task[];
+        today?: string;
+        timezone?: string;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "home load failed");
+      setInbox(data.inbox ?? []);
+      setSoon(data.soon ?? []);
+      setShould(data.should ?? []);
+      setSomeday(data.someday ?? []);
+      setToday(data.today ?? "");
+      setTimezone(data.timezone ?? user?.timezone ?? "Asia/Tokyo");
+      const items = [
+        ...(data.inbox ?? []),
+        ...(data.soon ?? []),
+        ...(data.should ?? []),
+        ...(data.someday ?? []),
+      ];
+      if (items.length) {
+        void client
+          .importMdLists(
+            items.map((t) => ({
+              title: t.title,
+              source_ref: t.source_ref ?? "",
+              notes: t.notes,
+              horizon: t.horizon,
+              done: t.status === "done",
+            })),
+          )
+          .catch(() => {});
+      }
+      try {
+        const sched = await client.home();
+        setWeekEvents(sched.weekEvents);
+        if (sched.today) setToday(sched.today);
+        if (sched.timezone) setTimezone(sched.timezone);
+      } catch {
+        setWeekEvents([]);
+      }
+      return;
+    }
     const data = await client.home();
     setInbox(data.inbox ?? []);
     setSoon(data.soon);
