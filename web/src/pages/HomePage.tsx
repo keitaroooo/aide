@@ -369,7 +369,14 @@ function TaskList({
             )}
             <div
               className={`task-main${onBoardOpen ? " task-main-link" : ""}`}
-              onClick={onBoardOpen ? () => onBoardOpen(t) : undefined}
+              onClick={
+                onBoardOpen
+                  ? (e) => {
+                      if ((e.target as HTMLElement).closest("a, .board-msg-link")) return;
+                      onBoardOpen(t);
+                    }
+                  : undefined
+              }
               onKeyDown={
                 onBoardOpen
                   ? (e) => {

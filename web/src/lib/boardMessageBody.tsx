@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   resolveTaskIdFromHref,
@@ -16,6 +16,11 @@ const INLINE_MD_RE =
   /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|(https?:\/\/[^\s<>\])"']+)/g;
 
 const INLINE_FMT_RE = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+
+/** Home row `.task-main` navigates on click — links must win. */
+function stopMessageLinkBubble(e: MouseEvent) {
+  e.stopPropagation();
+}
 
 function normalizeHttpUrl(raw: string): string | null {
   const s = raw.trim();
@@ -136,6 +141,8 @@ export function boardMessageBodyNodes(
             key={i}
             className="board-msg-link board-msg-link--task"
             to={`/tasks/${taskId}/board`}
+            onMouseDown={stopMessageLinkBubble}
+            onClick={stopMessageLinkBubble}
           >
             {textInlineNodes(seg.label, `l${i}`)}
           </Link>
@@ -155,6 +162,8 @@ export function boardMessageBodyNodes(
           href={seg.href}
           target="_blank"
           rel="noopener noreferrer"
+          onMouseDown={stopMessageLinkBubble}
+          onClick={stopMessageLinkBubble}
         >
           {textInlineNodes(seg.label, `a${i}`)}
         </a>

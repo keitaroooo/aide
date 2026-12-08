@@ -521,6 +521,20 @@ a.btn {
   line-height: inherit;
 }
 
+.task-status-value .board-msg-body .board-msg-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.task-status-value .board-msg-body .board-msg-link--local {
+  text-decoration: none;
+  font-weight: 500;
+  cursor: default;
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
 .task-work-chat,
 .board-work-chat {
   margin: 0;
