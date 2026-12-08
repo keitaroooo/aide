@@ -145,8 +145,6 @@ export function BoardPage() {
   const [digVisibleCount, setDigVisibleCount] = useState(DIG_HISTORY_CHUNK);
   const [taskNextStep, setTaskNextStep] = useState("");
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
-  const [progressHistoryOpen, setProgressHistoryOpen] = useState(false);
-  const [taskWorkChat, setTaskWorkChat] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
@@ -189,14 +187,9 @@ export function BoardPage() {
     setThinkingStartedAt(null);
   }
 
-  function applyLocalTaskProgress(loc: {
-    next_step?: string;
-    progress?: string[];
-    work_chat?: string;
-  }) {
+  function applyLocalTaskProgress(loc: { next_step?: string; progress?: string[] }) {
     setTaskNextStep(loc.next_step?.trim() ?? "");
     setTaskProgress(loc.progress ?? []);
-    setTaskWorkChat(loc.work_chat?.trim() ?? "");
   }
 
   async function refreshLocalTaskStatus(current: Task) {
@@ -214,7 +207,6 @@ export function BoardPage() {
         setMessages([]);
         setTaskNextStep("");
         setTaskProgress([]);
-        setTaskWorkChat("");
         setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
       } else {
         setMessages(loc.messages);
@@ -224,7 +216,6 @@ export function BoardPage() {
       setMessages(data.messages);
       setTaskNextStep("");
       setTaskProgress([]);
-      setTaskWorkChat("");
     }
   }
 
@@ -260,7 +251,6 @@ export function BoardPage() {
   useEffect(() => {
     setMainVisibleCount(MAIN_HISTORY_CHUNK);
     setDigVisibleCount(DIG_HISTORY_CHUNK);
-    setProgressHistoryOpen(false);
   }, [taskId]);
 
   useEffect(() => {
@@ -559,10 +549,9 @@ export function BoardPage() {
     digHiddenCount > 0 ? digMessages.slice(-digVisibleCount) : digMessages;
   const metaDetail = task ? detailOf(task.notes) : "";
   const currentProgress = (taskProgress[0] ?? "").trim();
-  const olderProgress = taskProgress.slice(1).filter((line) => line.trim());
-  const showWorkChat = localBoard && taskWorkChat.length > 0;
   const showCurrentProgress = localBoard && currentProgress.length > 0;
-  const showNextStep = localBoard && taskNextStep.length > 0;
+  const showNextStep = localBoard && taskNextStep.trim().length > 0;
+  const showTaskStatus = showCurrentProgress || showNextStep;
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -575,6 +564,23 @@ export function BoardPage() {
         <h1 className="board-title">{task?.title ?? "…"}</h1>
         {metaDetail && <p className="muted board-meta">{metaDetail}</p>}
       </header>
+
+      {showTaskStatus && (
+        <section className="board-task-status" aria-label="進捗">
+          {showCurrentProgress && (
+            <div className="task-status-row">
+              <span className="task-status-label">現状</span>
+              <p className="task-status-value">{currentProgress}</p>
+            </div>
+          )}
+          {showNextStep && (
+            <div className="task-status-row">
+              <span className="task-status-label">次の 1 手</span>
+              <p className="task-status-value">{taskNextStep}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {otherInProgress.length > 0 && (
         <nav className="board-other-progress" aria-label="他の In Progress">
@@ -604,50 +610,9 @@ export function BoardPage() {
 
       {error && <p className="board-error">{error}</p>}
 
-      {showWorkChat && (
-        <p className="board-work-chat muted">
-          Cursor: {taskWorkChat}
-          <span className="board-work-chat-hint">
-            {" "}
-            — ボードが重いときはこの Cursor チャットで続けて（共有は md と jsonl）
-          </span>
-        </p>
-      )}
-
       <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
         <section className="board-canvas" ref={mainCanvasRef} aria-label="本筋">
           <div className="board-main-flow">
-            {localBoard && olderProgress.length > 0 && !progressHistoryOpen && (
-              <button
-                type="button"
-                className="board-history-more board-history-more--quiet linkish"
-                onClick={() => setProgressHistoryOpen(true)}
-              >
-                経過をさかのぼる
-              </button>
-            )}
-            {progressHistoryOpen && olderProgress.length > 0 && (
-              <div className="board-progress-flow" aria-label="以前の経過">
-                {[...olderProgress].reverse().map((line, i) => (
-                  <article
-                    key={`${i}-${line.slice(0, 32)}`}
-                    className="board-sticky board-sticky--progress"
-                  >
-                    <BoardMessageBody content={line} />
-                  </article>
-                ))}
-              </div>
-            )}
-            {showCurrentProgress && (
-              <p className="board-task-meta board-task-meta--canvas">
-                <span className="board-task-meta-label">現状</span> {currentProgress}
-              </p>
-            )}
-            {showNextStep && (
-              <p className="board-task-meta board-task-meta--canvas">
-                <span className="board-task-meta-label">次の 1 手</span> {taskNextStep}
-              </p>
-            )}
             {mainHiddenCount > 0 && (
               <button
                 type="button"

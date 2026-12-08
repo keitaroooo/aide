@@ -344,13 +344,20 @@ function TaskList({
                 )}
               </div>
               {(statusCurrent || statusNext) && (
-                <div className="task-status-hint muted">
-                  {statusCurrent && <div>現状: {statusCurrent}</div>}
-                  {statusNext && <div>次の 1 手: {statusNext}</div>}
+                <div className="task-status-block" aria-label="進捗">
+                  {statusCurrent && (
+                    <div className="task-status-row">
+                      <span className="task-status-label">現状</span>
+                      <p className="task-status-value">{statusCurrent}</p>
+                    </div>
+                  )}
+                  {statusNext && (
+                    <div className="task-status-row">
+                      <span className="task-status-label">次の 1 手</span>
+                      <p className="task-status-value">{statusNext}</p>
+                    </div>
+                  )}
                 </div>
-              )}
-              {t.work_chat?.trim() && (
-                <div className="task-work-chat muted">Cursor: {t.work_chat.trim()}</div>
               )}
               {detailOf(t.notes) && <div className="task-detail">{detailOf(t.notes)}</div>}
               <div className="muted">

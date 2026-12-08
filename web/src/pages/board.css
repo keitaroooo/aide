@@ -94,62 +94,9 @@
   padding: 0;
 }
 
-.board-task-meta {
-  margin: 0;
-  line-height: 1.45;
-  font-size: 0.9rem;
-}
-
-.board-task-meta--canvas {
-  width: min(100%, 34rem);
-  align-self: center;
-  padding: 0.25rem 0.35rem 0.15rem;
-}
-
-.board-task-meta-label {
-  color: var(--ink-soft);
-  margin-right: 0.35rem;
-}
-
-.board-history-more--quiet {
-  font-size: 0.78rem;
-  opacity: 0.75;
-}
-
-.board-work-chat {
-  margin: 0;
-  line-height: 1.4;
-  font-size: 0.82rem;
-}
-
-.board-work-chat-hint {
-  opacity: 0.85;
-}
-
-.board-progress-flow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-  width: 100%;
-}
-
-.board-sticky--progress {
-  width: min(100%, 34rem);
-  align-self: center;
-  background: linear-gradient(165deg, #fffdf8 0%, #ebe3d0 100%);
-  transform: rotate(0.18deg);
-  padding: 0.55rem 0.75rem 0.6rem;
-  font-size: 0.88rem;
-}
-
-.board-sticky--progress::before {
-  background: #b8a88a;
-  opacity: 0.45;
-}
-
-.board-sticky--progress:nth-of-type(odd) {
-  transform: rotate(-0.22deg);
+.board-task-status {
+  margin-top: 0;
+  flex-shrink: 0;
 }
 
 .board-msg-body .board-msg-link {
