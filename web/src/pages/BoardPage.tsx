@@ -109,6 +109,16 @@ export function BoardPage() {
 
   const localBoard = task ? usesLocalFileBoard(task) : false;
 
+  function applyLocalTaskProgress(loc: { next_step?: string; progress?: string[] }) {
+    setTaskNextStep(loc.next_step?.trim() ?? "");
+    setTaskProgress(loc.progress ?? []);
+  }
+
+  async function refreshLocalTaskStatus(current: Task) {
+    const loc = await localBoardList(current);
+    if (loc.matched) applyLocalTaskProgress(loc);
+  }
+
   async function load() {
     if (!taskId) return;
     const data = await client.board(taskId);
@@ -122,8 +132,7 @@ export function BoardPage() {
         setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
       } else {
         setMessages(loc.messages);
-        setTaskNextStep(loc.next_step?.trim() ?? "");
-        setTaskProgress(loc.progress ?? []);
+        applyLocalTaskProgress(loc);
       }
     } else {
       setMessages(data.messages);
@@ -244,6 +253,7 @@ export function BoardPage() {
           parent_id: null,
         });
         await localAppendProgress(current, chat.progress_line);
+        await refreshLocalTaskStatus(current);
         setMessages((cur) => [...cur, userMsg, assistantMsg]);
         setMainVisibleCount((c) => Math.max(c, mainThread.length + 2));
         scrollMainToEnd.current = true;
@@ -343,6 +353,7 @@ export function BoardPage() {
         const progressLine =
           summary.length > 80 ? `ボード: 寄り道から本筋へ — ${summary.slice(0, 79)}…` : `ボード: 寄り道から本筋へ — ${summary}`;
         await localAppendProgress(task, progressLine);
+        await refreshLocalTaskStatus(task);
         setMessages((cur) => {
           const next = [...cur, userMsg, assistantMsg];
           const mainLen = next.filter((m) => m.parent_id === null).length;
