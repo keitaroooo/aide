@@ -3,10 +3,14 @@ import type { ReactNode } from "react";
 export type BoardMessageSegment =
   | { type: "text"; value: string }
   | { type: "link"; label: string; href: string }
-  | { type: "image"; alt: string; src: string };
+  | { type: "localLink"; label: string }
+  | { type: "image"; alt: string; src: string }
+  | { type: "imageAlt"; alt: string };
 
 const INLINE_MD_RE =
   /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|(https?:\/\/[^\s<>\])"']+)/g;
+
+const INLINE_FMT_RE = /\*\*([^*]+)\*\*|`([^`]+)`/g;
 
 function normalizeHttpUrl(raw: string): string | null {
   const s = raw.trim();
@@ -17,6 +21,36 @@ function normalizeHttpUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+function textInlineNodes(text: string, keyBase: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let last = 0;
+  const re = new RegExp(INLINE_FMT_RE.source, INLINE_FMT_RE.flags);
+  let match: RegExpExecArray | null;
+  let n = 0;
+  while ((match = re.exec(text)) !== null) {
+    if (match.index > last) {
+      nodes.push(text.slice(last, match.index));
+    }
+    if (match[1] !== undefined) {
+      nodes.push(
+        <strong key={`${keyBase}-s${n}`}>{match[1]}</strong>,
+      );
+    } else if (match[2] !== undefined) {
+      nodes.push(
+        <code key={`${keyBase}-c${n}`} className="board-msg-code">
+          {match[2]}
+        </code>,
+      );
+    }
+    n += 1;
+    last = re.lastIndex;
+  }
+  if (last < text.length) {
+    nodes.push(text.slice(last));
+  }
+  return nodes.length > 0 ? nodes : [text];
 }
 
 /** Inline markdown images, links, and bare https URLs — not full markdown. */
@@ -34,15 +68,15 @@ export function segmentBoardMessageContent(content: string): BoardMessageSegment
       const href = normalizeHttpUrl(match[2]);
       if (href) {
         segments.push({ type: "image", alt: match[1], src: href });
-      } else {
-        segments.push({ type: "text", value: token });
+      } else if (match[1]) {
+        segments.push({ type: "imageAlt", alt: match[1] });
       }
     } else if (token.startsWith("[")) {
       const href = normalizeHttpUrl(match[4]);
       if (href) {
         segments.push({ type: "link", label: match[3], href });
       } else {
-        segments.push({ type: "text", value: token });
+        segments.push({ type: "localLink", label: match[3] });
       }
     } else {
       const href = normalizeHttpUrl(match[5]);
@@ -63,7 +97,14 @@ export function segmentBoardMessageContent(content: string): BoardMessageSegment
 export function boardMessageBodyNodes(content: string): ReactNode[] {
   return segmentBoardMessageContent(content).map((seg, i) => {
     if (seg.type === "text") {
-      return seg.value;
+      return <span key={i}>{textInlineNodes(seg.value, `t${i}`)}</span>;
+    }
+    if (seg.type === "localLink") {
+      return (
+        <span key={i} className="board-msg-link board-msg-link--local">
+          {textInlineNodes(seg.label, `l${i}`)}
+        </span>
+      );
     }
     if (seg.type === "link") {
       return (
@@ -74,9 +115,12 @@ export function boardMessageBodyNodes(content: string): ReactNode[] {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {seg.label}
+          {textInlineNodes(seg.label, `a${i}`)}
         </a>
       );
+    }
+    if (seg.type === "imageAlt") {
+      return <span key={i}>{seg.alt}</span>;
     }
     return (
       <img

@@ -145,6 +145,7 @@ export function BoardPage() {
   const [digVisibleCount, setDigVisibleCount] = useState(DIG_HISTORY_CHUNK);
   const [taskNextStep, setTaskNextStep] = useState("");
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
+  const [taskWorkChat, setTaskWorkChat] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
@@ -187,9 +188,14 @@ export function BoardPage() {
     setThinkingStartedAt(null);
   }
 
-  function applyLocalTaskProgress(loc: { next_step?: string; progress?: string[] }) {
+  function applyLocalTaskProgress(loc: {
+    next_step?: string;
+    progress?: string[];
+    work_chat?: string;
+  }) {
     setTaskNextStep(loc.next_step?.trim() ?? "");
     setTaskProgress(loc.progress ?? []);
+    setTaskWorkChat(loc.work_chat?.trim() ?? "");
   }
 
   async function refreshLocalTaskStatus(current: Task) {
@@ -207,6 +213,7 @@ export function BoardPage() {
         setMessages([]);
         setTaskNextStep("");
         setTaskProgress([]);
+        setTaskWorkChat("");
         setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
       } else {
         setMessages(loc.messages);
@@ -216,6 +223,7 @@ export function BoardPage() {
       setMessages(data.messages);
       setTaskNextStep("");
       setTaskProgress([]);
+      setTaskWorkChat(data.task.work_chat?.trim() ?? "");
     }
   }
 
@@ -551,7 +559,13 @@ export function BoardPage() {
   const currentProgress = (taskProgress[0] ?? "").trim();
   const showCurrentProgress = localBoard && currentProgress.length > 0;
   const showNextStep = localBoard && taskNextStep.trim().length > 0;
-  const showTaskStatus = showCurrentProgress || showNextStep;
+  const workChat = (
+    taskWorkChat ||
+    task?.work_chat ||
+    ""
+  ).trim();
+  const showWorkChat = workChat.length > 0;
+  const showTaskStatus = showWorkChat || showCurrentProgress || showNextStep;
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -567,16 +581,23 @@ export function BoardPage() {
 
       {showTaskStatus && (
         <section className="board-task-status" aria-label="進捗">
+          {showWorkChat && (
+            <p className="board-work-chat muted">Cursor · {workChat}</p>
+          )}
           {showCurrentProgress && (
             <div className="task-status-row">
               <span className="task-status-label">現状</span>
-              <p className="task-status-value">{currentProgress}</p>
+              <div className="task-status-value">
+                <BoardMessageBody content={currentProgress} />
+              </div>
             </div>
           )}
           {showNextStep && (
             <div className="task-status-row">
               <span className="task-status-label">次の 1 手</span>
-              <p className="task-status-value">{taskNextStep}</p>
+              <div className="task-status-value">
+                <BoardMessageBody content={taskNextStep} />
+              </div>
             </div>
           )}
         </section>

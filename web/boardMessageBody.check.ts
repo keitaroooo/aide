@@ -23,7 +23,19 @@ assert.deepEqual(segs[5], {
   label: "https://ex.com/bare",
   href: "https://ex.com/bare",
 });
-assert.equal(
-  segmentBoardMessageContent("![x](javascript:alert(1))")[0].type,
-  "text",
-);
+assert.deepEqual(segmentBoardMessageContent("![x](javascript:alert(1))")[0], {
+  type: "imageAlt",
+  alt: "x",
+});
+assert.deepEqual(segmentBoardMessageContent("see [tasks](../tasks/foo.md)")[0], {
+  type: "text",
+  value: "see ",
+});
+assert.deepEqual(segmentBoardMessageContent("see [tasks](../tasks/foo.md)")[1], {
+  type: "localLink",
+  label: "tasks",
+});
+assert.deepEqual(segmentBoardMessageContent("**bold** and `code`")[0], {
+  type: "text",
+  value: "**bold** and `code`",
+});

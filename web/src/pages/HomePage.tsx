@@ -356,6 +356,9 @@ function TaskList({
                   </span>
                 )}
               </div>
+              {t.work_chat?.trim() && (
+                <p className="task-work-chat muted">Cursor · {t.work_chat.trim()}</p>
+              )}
               {(statusCurrent || statusNext) && (
                 <div className="task-status-block" aria-label="進捗">
                   {statusCurrent && (
