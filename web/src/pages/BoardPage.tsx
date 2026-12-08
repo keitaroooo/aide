@@ -6,7 +6,13 @@ import {
   notifyBoardReply,
   prepareBoardReplyNotification,
 } from "../lib/boardNotify";
-import { allHomeTasks, isInProgressTask, loadHomeBuckets, openTasks } from "../lib/homeTasks";
+import {
+  allHomeTasks,
+  isInProgressTask,
+  loadHomeBuckets,
+  openTasks,
+  taskFamilyNav,
+} from "../lib/homeTasks";
 import type { Horizon } from "../lib/api";
 import {
   localAppendProgress,
@@ -151,6 +157,7 @@ export function BoardPage() {
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
   const [taskWorkChat, setTaskWorkChat] = useState("");
   const [taskFileMap, setTaskFileMap] = useState<TaskFileResolveMap>({});
+  const [homeTasks, setHomeTasks] = useState<Task[]>([]);
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
@@ -242,14 +249,19 @@ export function BoardPage() {
     void loadHomeBuckets()
       .then((buckets) => {
         if (cancelled) return;
-        setTaskFileMap(buildTaskFileResolveMap(allHomeTasks(buckets)));
+        const all = allHomeTasks(buckets);
+        setHomeTasks(all);
+        setTaskFileMap(buildTaskFileResolveMap(all));
         const list = openTasks(buckets)
           .filter((t) => isInProgressTask(t) && t.id !== taskId)
           .sort((a, b) => a.title.localeCompare(b.title, "ja"));
         setOtherInProgress(list);
       })
       .catch(() => {
-        if (!cancelled) setOtherInProgress([]);
+        if (!cancelled) {
+          setOtherInProgress([]);
+          setHomeTasks([]);
+        }
       });
     return () => {
       cancelled = true;
@@ -595,6 +607,11 @@ export function BoardPage() {
   const showRelated = statusRelatedLinks.length > 0;
   const showTaskStatus =
     showWorkChat || showCurrentProgress || showNextStep || showRelated;
+  const taskFamily = useMemo(
+    () => (task ? taskFamilyNav(task, homeTasks) : { parent: null, children: [] }),
+    [task, homeTasks],
+  );
+  const showTaskFamily = Boolean(taskFamily.parent || taskFamily.children.length > 0);
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -607,6 +624,38 @@ export function BoardPage() {
         <h1 className="board-title">{task?.title ?? "…"}</h1>
         {metaDetail && <p className="muted board-meta">{metaDetail}</p>}
       </header>
+
+      {showTaskFamily && (
+        <nav className="board-task-family" aria-label="親子タスク">
+          {taskFamily.parent && (
+            <div className="board-task-family-row">
+              <span className="board-task-family-label">親</span>
+              <Link
+                className="board-task-family-link"
+                to={`/tasks/${taskFamily.parent.id}/board`}
+              >
+                {taskFamily.parent.title}
+              </Link>
+            </div>
+          )}
+          {taskFamily.children.length > 0 && (
+            <div className="board-task-family-row">
+              <span className="board-task-family-label">子</span>
+              <span className="board-task-family-children">
+                {taskFamily.children.map((c) => (
+                  <Link
+                    key={c.id}
+                    className="board-task-family-link"
+                    to={`/tasks/${c.id}/board`}
+                  >
+                    {c.title}
+                  </Link>
+                ))}
+              </span>
+            </div>
+          )}
+        </nav>
+      )}
 
       {showTaskStatus && (
         <section className="board-task-status" aria-label="進捗">

@@ -28,6 +28,45 @@
   margin: 0.2rem 0 0;
 }
 
+.board-task-family {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--surface, #faf8f4) 94%, transparent);
+}
+
+.board-task-family-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.5rem;
+}
+
+.board-task-family-label {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.board-task-family-children {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+}
+
+.board-task-family-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(28rem, 72vw);
+}
+
 .board-other-progress {
   display: flex;
   flex-wrap: wrap;

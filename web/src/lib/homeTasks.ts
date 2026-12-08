@@ -1,4 +1,4 @@
-import { columnOf } from "../organize";
+import { columnOf, fileOf } from "../organize";
 import { client, type Task } from "./api";
 
 export type HomeBuckets = {
@@ -35,6 +35,31 @@ export function allHomeTasks(buckets: HomeBuckets): Task[] {
     ...buckets.should,
     ...buckets.someday,
   ];
+}
+
+export type TaskFamilyNav = {
+  parent: Task | null;
+  children: Task[];
+};
+
+/** Parent/child graph from `parent_file` + notes `file=` (not md link parsing). */
+export function taskFamilyNav(current: Task, home: Task[]): TaskFamilyNav {
+  const currentFile = fileOf(current.notes);
+  const homeRow = home.find((t) => t.id === current.id);
+  const parentFile = (current.parent_file ?? homeRow?.parent_file ?? "").trim();
+
+  let parent: Task | null = null;
+  if (parentFile) {
+    parent = home.find((t) => fileOf(t.notes) === parentFile) ?? null;
+  }
+
+  const children = currentFile
+    ? home
+        .filter((t) => t.id !== current.id && (t.parent_file ?? "").trim() === currentFile)
+        .sort((a, b) => a.title.localeCompare(b.title, "ja"))
+    : [];
+
+  return { parent, children };
 }
 
 /** Same buckets as HomePage list (dev: md home; prod: API). */

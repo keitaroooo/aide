@@ -25,6 +25,8 @@ export interface Task {
   board_awaiting_reply?: boolean;
   /** Cursor 作業チャット名（tasks/*.md の `作業チャット:`） */
   work_chat?: string | null;
+  /** 親 tasks/*.md の repo 相対 path（md の `親:` 行から） */
+  parent_file?: string | null;
 }
 
 export type CatalogItem = {
