@@ -20,6 +20,8 @@ export interface Task {
   status: string;
   source: string;
   source_ref?: string | null;
+  next_step?: string | null;
+  last_progress?: string | null;
 }
 
 export function domainOf(t: Task): Domain | null {

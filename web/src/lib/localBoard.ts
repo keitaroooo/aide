@@ -26,7 +26,13 @@ function taskPayload(task: Task) {
 
 export async function localBoardList(
   task: Task,
-): Promise<{ matched: boolean; messages: LocalBoardMessage[]; error?: string }> {
+): Promise<{
+  matched: boolean;
+  messages: LocalBoardMessage[];
+  next_step?: string;
+  progress?: string[];
+  error?: string;
+}> {
   const res = await fetch("/__local/board/list", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -35,10 +41,18 @@ export async function localBoardList(
   const body = (await res.json().catch(() => ({}))) as {
     matched?: boolean;
     messages?: LocalBoardMessage[];
+    next_step?: string;
+    progress?: string[];
     error?: string;
   };
   if (!res.ok) return { matched: false, messages: [], error: body.error || "board list failed" };
-  return { matched: !!body.matched, messages: body.messages ?? [], error: body.error };
+  return {
+    matched: !!body.matched,
+    messages: body.messages ?? [],
+    next_step: body.next_step,
+    progress: body.progress,
+    error: body.error,
+  };
 }
 
 export async function localBoardAppend(

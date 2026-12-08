@@ -423,6 +423,12 @@ a.btn {
   cursor: text;
 }
 
+.task-progress-hint {
+  margin-top: 0.15rem;
+  line-height: 1.4;
+  font-size: 0.82rem;
+}
+
 .task-detail {
   margin-top: 0.2rem;
   line-height: 1.45;

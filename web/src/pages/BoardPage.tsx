@@ -36,6 +36,7 @@ function isComposerSubmit(e: React.KeyboardEvent) {
 /** Even count so user/assistant pairs stay aligned in the default window. */
 const MAIN_HISTORY_CHUNK = 12;
 const DIG_HISTORY_CHUNK = 10;
+const PROGRESS_VISIBLE_CHUNK = 5;
 
 function expandOlderChunk(
   setVisible: React.Dispatch<React.SetStateAction<number>>,
@@ -96,6 +97,9 @@ export function BoardPage() {
   const [returnSummary, setReturnSummary] = useState("");
   const [mainVisibleCount, setMainVisibleCount] = useState(MAIN_HISTORY_CHUNK);
   const [digVisibleCount, setDigVisibleCount] = useState(DIG_HISTORY_CHUNK);
+  const [taskNextStep, setTaskNextStep] = useState("");
+  const [taskProgress, setTaskProgress] = useState<string[]>([]);
+  const [progressVisibleCount, setProgressVisibleCount] = useState(PROGRESS_VISIBLE_CHUNK);
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
@@ -113,12 +117,18 @@ export function BoardPage() {
       const loc = await localBoardList(data.task);
       if (!loc.matched) {
         setMessages([]);
+        setTaskNextStep("");
+        setTaskProgress([]);
         setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
       } else {
         setMessages(loc.messages);
+        setTaskNextStep(loc.next_step?.trim() ?? "");
+        setTaskProgress(loc.progress ?? []);
       }
     } else {
       setMessages(data.messages);
+      setTaskNextStep("");
+      setTaskProgress([]);
     }
   }
 
@@ -129,6 +139,7 @@ export function BoardPage() {
   useEffect(() => {
     setMainVisibleCount(MAIN_HISTORY_CHUNK);
     setDigVisibleCount(DIG_HISTORY_CHUNK);
+    setProgressVisibleCount(PROGRESS_VISIBLE_CHUNK);
   }, [taskId]);
 
   useEffect(() => {
@@ -371,6 +382,11 @@ export function BoardPage() {
   const visibleDigMessages =
     digHiddenCount > 0 ? digMessages.slice(-digVisibleCount) : digMessages;
   const metaDetail = task ? detailOf(task.notes) : "";
+  const progressHiddenCount = Math.max(0, taskProgress.length - progressVisibleCount);
+  const visibleProgress =
+    progressHiddenCount > 0 ? taskProgress.slice(0, progressVisibleCount) : taskProgress;
+  const showTaskStatus =
+    localBoard && (taskNextStep.length > 0 || taskProgress.length > 0);
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -385,6 +401,39 @@ export function BoardPage() {
       </header>
 
       {error && <p className="board-error">{error}</p>}
+
+      {showTaskStatus && (
+        <section className="board-task-status" aria-label="タスク進捗">
+          {taskNextStep && (
+            <p className="board-task-next">
+              <span className="board-task-next-label">次の 1 手</span> {taskNextStep}
+            </p>
+          )}
+          {visibleProgress.length > 0 && (
+            <div className="board-task-progress">
+              <div className="board-task-progress-label muted">経過</div>
+              <ul className="board-task-progress-list">
+                {visibleProgress.map((line, i) => (
+                  <li key={`${i}-${line.slice(0, 24)}`}>{line}</li>
+                ))}
+              </ul>
+              {progressHiddenCount > 0 && (
+                <button
+                  type="button"
+                  className="board-history-more linkish"
+                  onClick={() =>
+                    setProgressVisibleCount((c) =>
+                      Math.min(taskProgress.length, c + PROGRESS_VISIBLE_CHUNK),
+                    )
+                  }
+                >
+                  以前を見る
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className={`board-workspace${digressionId ? " board-workspace--digression" : ""}`}>
         <section className="board-canvas" ref={mainCanvasRef} aria-label="本筋">

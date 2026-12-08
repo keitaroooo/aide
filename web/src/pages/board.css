@@ -28,6 +28,37 @@
   margin: 0.2rem 0 0;
 }
 
+.board-task-status {
+  font-size: 0.9rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--line);
+  background: var(--surface, #faf8f4);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.board-task-next {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.board-task-next-label {
+  color: var(--ink-soft);
+  margin-right: 0.35rem;
+}
+
+.board-task-progress-list {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  line-height: 1.4;
+}
+
+.board-task-progress-list li + li {
+  margin-top: 0.25rem;
+}
+
 .board-workspace {
   position: relative;
   flex: 1;

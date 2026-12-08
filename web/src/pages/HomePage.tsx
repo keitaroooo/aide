@@ -110,6 +110,12 @@ function isInProgress(t: Task): boolean {
   return columnOf(t) === "In Progress";
 }
 
+function taskProgressHint(t: Task): string | null {
+  const raw = (t.next_step ?? t.last_progress ?? "").trim();
+  if (!raw) return null;
+  return raw.length > 120 ? `${raw.slice(0, 119)}…` : raw;
+}
+
 const DOMAIN_ORDER = ["assets", "engineering", "health", "self", "trip", "career", "works"];
 
 function ordOf(t: Task): number | null {
@@ -208,6 +214,7 @@ function TaskList({
       {tasks.length === 0 && !drag?.hot && <p className="muted">{empty}</p>}
       {tasks.map((t) => {
         const d = domainKey(t);
+        const progressHint = taskProgressHint(t);
         return (
           <div
             className={`task${drag ? " task-draggable" : ""}${drag?.overBeforeId === t.id ? " task-over" : ""}${drag?.draggingId === t.id ? " task-lift" : ""}`}
@@ -279,6 +286,7 @@ function TaskList({
               tabIndex={onBoardOpen ? 0 : undefined}
             >
               <div className="task-title">{t.title}</div>
+              {progressHint && <div className="task-progress-hint muted">{progressHint}</div>}
               {detailOf(t.notes) && <div className="task-detail">{detailOf(t.notes)}</div>}
               <div className="muted">
                 {d || "—"}
