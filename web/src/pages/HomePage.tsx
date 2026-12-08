@@ -157,6 +157,25 @@ const PLACE_TONE: Record<Place, string> = {
   WANT: "place-want",
 };
 
+const LS_HOME_TODO_COLLAPSED = "aide.home.todoCollapsed";
+const LS_HOME_WANT_COLLAPSED = "aide.home.wantCollapsed";
+
+function readCollapsed(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(key: string, collapsed: boolean): void {
+  try {
+    localStorage.setItem(key, collapsed ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
+
 function TaskList({
   title,
   tasks,
@@ -167,6 +186,8 @@ function TaskList({
   extra,
   drag,
   onBoardOpen,
+  collapsed,
+  onToggleCollapsed,
 }: {
   title: string;
   tasks: Task[];
@@ -176,6 +197,8 @@ function TaskList({
   tone: string;
   extra?: ReactNode;
   onBoardOpen?: (task: Task) => void;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
   drag?: {
     overBeforeId: string | null;
     hot: boolean;
@@ -186,6 +209,9 @@ function TaskList({
     onDrop: (beforeId: string | null) => void;
   };
 }) {
+  const collapsible = onToggleCollapsed != null;
+  const bodyOpen = !collapsible || !collapsed;
+
   return (
     <section
       className={`card place-card ${tone}${drag?.hot ? " card-over" : ""}`}
@@ -207,12 +233,27 @@ function TaskList({
       }
     >
       <header className="place-head">
-        <h2 className="section-title">{title}</h2>
-        <span className="place-count">{tasks.length}</span>
+        {collapsible ? (
+          <button
+            type="button"
+            className="place-head-toggle"
+            onClick={onToggleCollapsed}
+            aria-expanded={bodyOpen}
+          >
+            <h2 className="section-title">{title}</h2>
+            <span className="place-count">{tasks.length}</span>
+          </button>
+        ) : (
+          <>
+            <h2 className="section-title">{title}</h2>
+            <span className="place-count">{tasks.length}</span>
+          </>
+        )}
       </header>
-      {drag?.hot && <p className="drop-hint">ここに置く</p>}
-      {tasks.length === 0 && !drag?.hot && <p className="muted">{empty}</p>}
-      {tasks.map((t) => {
+      {bodyOpen && drag?.hot && <p className="drop-hint">ここに置く</p>}
+      {bodyOpen && tasks.length === 0 && !drag?.hot && <p className="muted">{empty}</p>}
+      {bodyOpen &&
+        tasks.map((t) => {
         const d = domainKey(t);
         const progressHint = taskProgressHint(t);
         return (
@@ -306,7 +347,7 @@ function TaskList({
           </div>
         );
       })}
-      {extra}
+      {bodyOpen && extra}
     </section>
   );
 }
@@ -330,6 +371,8 @@ export function HomePage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ place: Place; beforeId: string | null } | null>(null);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const [todoCollapsed, setTodoCollapsed] = useState(() => readCollapsed(LS_HOME_TODO_COLLAPSED));
+  const [wantCollapsed, setWantCollapsed] = useState(() => readCollapsed(LS_HOME_WANT_COLLAPSED));
   const saveChain = useRef(Promise.resolve());
   const local = import.meta.env.DEV;
 
@@ -714,7 +757,15 @@ export function HomePage() {
         onComplete={local ? completeTask : undefined}
         completingId={completingId}
         tone={PLACE_TONE.TODO}
-        drag={placeDrag("TODO")}
+        collapsed={todoCollapsed}
+        onToggleCollapsed={() =>
+          setTodoCollapsed((cur) => {
+            const next = !cur;
+            writeCollapsed(LS_HOME_TODO_COLLAPSED, next);
+            return next;
+          })
+        }
+        drag={todoCollapsed ? undefined : placeDrag("TODO")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
         extra={
           local ? (
@@ -752,7 +803,15 @@ export function HomePage() {
         onComplete={local ? completeTask : undefined}
         completingId={completingId}
         tone={PLACE_TONE.WANT}
-        drag={placeDrag("WANT")}
+        collapsed={wantCollapsed}
+        onToggleCollapsed={() =>
+          setWantCollapsed((cur) => {
+            const next = !cur;
+            writeCollapsed(LS_HOME_WANT_COLLAPSED, next);
+            return next;
+          })
+        }
+        drag={wantCollapsed ? undefined : placeDrag("WANT")}
       />
 
       <section className="card stack">
