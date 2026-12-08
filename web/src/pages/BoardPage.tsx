@@ -100,6 +100,7 @@ export function BoardPage() {
   const [taskNextStep, setTaskNextStep] = useState("");
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
   const [progressVisibleCount, setProgressVisibleCount] = useState(PROGRESS_VISIBLE_CHUNK);
+  const [taskWorkChat, setTaskWorkChat] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
   const mainCanvasRef = useRef<HTMLElement>(null);
   const digThreadRef = useRef<HTMLDivElement>(null);
@@ -109,9 +110,14 @@ export function BoardPage() {
 
   const localBoard = task ? usesLocalFileBoard(task) : false;
 
-  function applyLocalTaskProgress(loc: { next_step?: string; progress?: string[] }) {
+  function applyLocalTaskProgress(loc: {
+    next_step?: string;
+    progress?: string[];
+    work_chat?: string;
+  }) {
     setTaskNextStep(loc.next_step?.trim() ?? "");
     setTaskProgress(loc.progress ?? []);
+    setTaskWorkChat(loc.work_chat?.trim() ?? "");
   }
 
   async function refreshLocalTaskStatus(current: Task) {
@@ -129,6 +135,7 @@ export function BoardPage() {
         setMessages([]);
         setTaskNextStep("");
         setTaskProgress([]);
+        setTaskWorkChat("");
         setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
       } else {
         setMessages(loc.messages);
@@ -138,6 +145,7 @@ export function BoardPage() {
       setMessages(data.messages);
       setTaskNextStep("");
       setTaskProgress([]);
+      setTaskWorkChat("");
     }
   }
 
@@ -397,7 +405,8 @@ export function BoardPage() {
   const visibleProgress =
     progressHiddenCount > 0 ? taskProgress.slice(0, progressVisibleCount) : taskProgress;
   const showTaskStatus =
-    localBoard && (taskNextStep.length > 0 || taskProgress.length > 0);
+    localBoard &&
+    (taskNextStep.length > 0 || taskProgress.length > 0 || taskWorkChat.length > 0);
 
   if (!taskId) return <p className="muted">タスクがありません</p>;
 
@@ -415,6 +424,15 @@ export function BoardPage() {
 
       {showTaskStatus && (
         <section className="board-task-status" aria-label="タスク進捗">
+          {taskWorkChat && (
+            <p className="board-work-chat muted">
+              Cursor: {taskWorkChat}
+              <span className="board-work-chat-hint">
+                {" "}
+                — ボードが重いときはこの Cursor チャットで続けて（共有は md と jsonl）
+              </span>
+            </p>
+          )}
           {taskNextStep && (
             <p className="board-task-next">
               <span className="board-task-next-label">次の 1 手</span> {taskNextStep}

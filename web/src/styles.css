@@ -429,6 +429,12 @@ a.btn {
   font-size: 0.82rem;
 }
 
+.task-work-chat {
+  margin-top: 0.12rem;
+  line-height: 1.35;
+  font-size: 0.8rem;
+}
+
 .task-detail {
   margin-top: 0.2rem;
   line-height: 1.45;

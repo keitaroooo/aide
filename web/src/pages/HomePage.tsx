@@ -287,6 +287,9 @@ function TaskList({
             >
               <div className="task-title">{t.title}</div>
               {progressHint && <div className="task-progress-hint muted">{progressHint}</div>}
+              {t.work_chat?.trim() && (
+                <div className="task-work-chat muted">Cursor: {t.work_chat.trim()}</div>
+              )}
               {detailOf(t.notes) && <div className="task-detail">{detailOf(t.notes)}</div>}
               <div className="muted">
                 {d || "—"}

@@ -31,6 +31,7 @@ export async function localBoardList(
   messages: LocalBoardMessage[];
   next_step?: string;
   progress?: string[];
+  work_chat?: string;
   error?: string;
 }> {
   const res = await fetch("/__local/board/list", {
@@ -43,14 +44,17 @@ export async function localBoardList(
     messages?: LocalBoardMessage[];
     next_step?: string;
     progress?: string[];
+    work_chat?: string;
     error?: string;
   };
   if (!res.ok) return { matched: false, messages: [], error: body.error || "board list failed" };
+  const workChat = body.work_chat?.trim();
   return {
     matched: !!body.matched,
     messages: body.messages ?? [],
     next_step: body.next_step,
     progress: body.progress,
+    work_chat: workChat || undefined,
     error: body.error,
   };
 }
