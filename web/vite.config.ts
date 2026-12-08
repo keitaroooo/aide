@@ -17,6 +17,7 @@ function localTasks(): Plugin {
   const boardScript = path.join(repo, ".agent/scripts/board_messages_from_aide.py");
   const boardChatScript = path.join(repo, ".agent/scripts/board_chat_via_agent.py");
   const progressScript = path.join(repo, ".agent/scripts/append_task_progress_from_aide.py");
+  const renameScript = path.join(repo, ".agent/scripts/rename_task_from_aide.py");
 
   function spawnPython(script: string, args: string[] = []) {
     return spawnSync("python3", [script, ...args], {
@@ -204,6 +205,19 @@ function localTasks(): Plugin {
             if (body.next_step) out.push("--next-step", body.next_step);
             return out;
           });
+          return;
+        }
+        if (pathname === "/__local/rename") {
+          runScript(req, res, renameScript, (body) => [
+            "--source-ref",
+            body.source_ref ?? "",
+            "--notes",
+            body.notes ?? "",
+            "--from-title",
+            body.from_title ?? "",
+            "--to-title",
+            body.to_title ?? "",
+          ]);
           return;
         }
 

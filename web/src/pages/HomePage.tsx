@@ -13,6 +13,8 @@ import {
 import { useAuth } from "../lib/auth";
 import { BoardMessageBody } from "../lib/boardMessageBody";
 import { buildTaskFileResolveMap, type TaskFileResolveMap } from "../lib/taskFileResolve";
+import { EditableTaskTitle } from "../lib/editableTaskTitle";
+import { localRenameTask, usesLocalFileBoard } from "../lib/localBoard";
 import { AIDE_ROLE } from "../lib/principle";
 import {
   applyOrds,
@@ -234,6 +236,8 @@ function TaskList({
   extra,
   drag,
   onBoardOpen,
+  onRename,
+  renamingId,
   taskFileMap,
   collapsed,
   onToggleCollapsed,
@@ -247,6 +251,8 @@ function TaskList({
   place?: Place;
   extra?: ReactNode;
   onBoardOpen?: (task: Task) => void;
+  onRename?: (task: Task, newTitle: string) => void | Promise<void>;
+  renamingId?: string | null;
   taskFileMap?: TaskFileResolveMap;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
@@ -389,7 +395,15 @@ function TaskList({
               tabIndex={onBoardOpen ? 0 : undefined}
             >
               <div className="task-title-row">
-                <div className="task-title">{t.title}</div>
+                <EditableTaskTitle
+                  title={t.title}
+                  className="task-title"
+                  editable={Boolean(onRename && usesLocalFileBoard(t))}
+                  onSave={async (next) => {
+                    if (!onRename || renamingId === t.id) return;
+                    await onRename(t, next);
+                  }}
+                />
                 {t.board_awaiting_reply && (
                   <span className="task-awaiting-badge" aria-label="回答待ち">
                     回答待ち
@@ -512,6 +526,7 @@ export function HomePage() {
   const [timezone, setTimezone] = useState(user?.timezone ?? "Asia/Tokyo");
   const [notice, setNotice] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [adding, setAdding] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -731,6 +746,23 @@ export function HomePage() {
       setNotice(err instanceof Error ? err.message : "完了できなかった");
     } finally {
       setCompletingId(null);
+    }
+  }
+
+  async function renameTask(task: Task, toTitle: string) {
+    setRenamingId(task.id);
+    setNotice(null);
+    try {
+      const body = await localRenameTask(task, task.title, toTitle);
+      if (!body.matched) throw new Error(body.error || "名前変更できなかった");
+      setNotice(body.renamed ? `名前変更: ${body.to ?? toTitle}` : "変更なし");
+      await loadHome();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "名前変更できなかった";
+      setNotice(msg);
+      throw err;
+    } finally {
+      setRenamingId(null);
     }
   }
 
@@ -964,6 +996,8 @@ export function HomePage() {
         }
         drag={inProgressCollapsed ? undefined : placeDrag("In Progress")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
+        onRename={local ? renameTask : undefined}
+        renamingId={renamingId}
         taskFileMap={taskFileMap}
       />
 
@@ -984,6 +1018,8 @@ export function HomePage() {
         }
         drag={todoCollapsed ? undefined : placeDrag("TODO")}
         onBoardOpen={(t) => navigate(`/tasks/${t.id}/board`)}
+        onRename={local ? renameTask : undefined}
+        renamingId={renamingId}
         taskFileMap={taskFileMap}
         extra={
           local ? (

@@ -141,3 +141,38 @@ export async function localAppendProgress(
     }),
   });
 }
+
+export async function localRenameTask(
+  task: Task,
+  fromTitle: string,
+  toTitle: string,
+): Promise<{
+  matched: boolean;
+  renamed?: boolean;
+  to?: string;
+  error?: string;
+}> {
+  const res = await fetch("/__local/rename", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      source_ref: task.source_ref ?? "",
+      notes: task.notes ?? "",
+      from_title: fromTitle,
+      to_title: toTitle,
+    }),
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    matched?: boolean;
+    renamed?: boolean;
+    to?: string;
+    error?: string;
+  };
+  if (!res.ok) throw new Error(body.error || "名前変更できなかった");
+  return {
+    matched: Boolean(body.matched),
+    renamed: body.renamed,
+    to: body.to,
+    error: body.error,
+  };
+}

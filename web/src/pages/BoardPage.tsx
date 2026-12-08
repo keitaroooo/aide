@@ -19,9 +19,11 @@ import {
   localBoardAppend,
   localBoardChat,
   localBoardList,
+  localRenameTask,
   type LocalBoardMessage,
   usesLocalFileBoard,
 } from "../lib/localBoard";
+import { EditableTaskTitle } from "../lib/editableTaskTitle";
 import "./board.css";
 import { BoardMessageBody, resolvedTaskLinksInText } from "../lib/boardMessageBody";
 import {
@@ -213,6 +215,29 @@ export function BoardPage() {
   async function refreshLocalTaskStatus(current: Task) {
     const loc = await localBoardList(current);
     if (loc.matched) applyLocalTaskProgress(loc);
+  }
+
+  async function renameBoardTitle(toTitle: string) {
+    if (!task) return;
+    setError(null);
+    try {
+      const body = await localRenameTask(task, task.title, toTitle);
+      if (!body.matched) throw new Error(body.error || "名前変更できなかった");
+      const buckets = await loadHomeBuckets();
+      const all = allHomeTasks(buckets);
+      setHomeTasks(all);
+      setTaskFileMap(buildTaskFileResolveMap(all));
+      const updated = all.find((t) => t.id === task.id);
+      if (updated) setTask(updated);
+      setOtherInProgress(
+        openTasks(buckets)
+          .filter((t) => isInProgressTask(t) && t.id !== task.id)
+          .sort((a, b) => a.title.localeCompare(b.title, "ja")),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "名前変更できなかった");
+      throw e;
+    }
   }
 
   async function load() {
@@ -622,7 +647,19 @@ export function BoardPage() {
         <Link to="/" className="board-back">
           ← ホーム
         </Link>
-        <h1 className="board-title">{task?.title ?? "…"}</h1>
+        <h1 className="board-title">
+          {task ? (
+            <EditableTaskTitle
+              title={task.title}
+              className="task-title"
+              inputClassName="board-title-input"
+              editable={usesLocalFileBoard(task)}
+              onSave={renameBoardTitle}
+            />
+          ) : (
+            "…"
+          )}
+        </h1>
         {metaDetail && <p className="muted board-meta">{metaDetail}</p>}
       </header>
 

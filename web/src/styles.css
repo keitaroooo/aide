@@ -461,6 +461,40 @@ a.btn {
   cursor: text;
 }
 
+.task-title-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  max-width: 100%;
+}
+
+.task-title-edit-btn {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.1rem 0.2rem;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.task-title-wrap:hover .task-title-edit-btn,
+.task-title-wrap:focus-within .task-title-edit-btn {
+  opacity: 1;
+}
+
+.task-title-input {
+  font: inherit;
+  line-height: 1.45;
+  width: min(100%, 28rem);
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--surface, #fff);
+}
+
 .task-awaiting-badge {
   flex-shrink: 0;
   font-size: 0.72rem;

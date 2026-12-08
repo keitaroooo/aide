@@ -24,6 +24,23 @@
   font-size: 1.35rem;
 }
 
+.board-title .task-title {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.board-title-input {
+  display: block;
+  width: 100%;
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--surface, #fff);
+}
+
 .board-meta {
   margin: 0.2rem 0 0;
 }
