@@ -62,6 +62,48 @@ export function taskFamilyNav(current: Task, home: Task[]): TaskFamilyNav {
   return { parent, children };
 }
 
+export type NestedTaskRow = { task: Task; depth: number };
+
+/** Flat list → parent rows with indented children (same section only; orphans stay roots). */
+export function nestTasksByParent(tasks: Task[]): NestedTaskRow[] {
+  const fileToTask = new Map<string, Task>();
+  for (const t of tasks) {
+    const f = fileOf(t.notes);
+    if (f) fileToTask.set(f, t);
+  }
+
+  const childrenByParentFile = new Map<string, Task[]>();
+  for (const t of tasks) {
+    const parentFile = (t.parent_file ?? "").trim();
+    if (!parentFile || !fileToTask.has(parentFile)) continue;
+    const list = childrenByParentFile.get(parentFile) ?? [];
+    list.push(t);
+    childrenByParentFile.set(parentFile, list);
+  }
+  for (const kids of childrenByParentFile.values()) {
+    kids.sort((a, b) => a.title.localeCompare(b.title, "ja"));
+  }
+
+  const isNestedChild = (t: Task): boolean => {
+    const parentFile = (t.parent_file ?? "").trim();
+    return Boolean(parentFile && fileToTask.has(parentFile));
+  };
+
+  const out: NestedTaskRow[] = [];
+  const walk = (t: Task, depth: number) => {
+    out.push({ task: t, depth });
+    const f = fileOf(t.notes);
+    if (!f) return;
+    for (const c of childrenByParentFile.get(f) ?? []) walk(c, depth + 1);
+  };
+
+  for (const t of tasks) {
+    if (isNestedChild(t)) continue;
+    walk(t, 0);
+  }
+  return out;
+}
+
 /** Same buckets as HomePage list (dev: md home; prod: API). */
 export async function loadHomeBuckets(): Promise<HomeBuckets> {
   if (import.meta.env.DEV) {

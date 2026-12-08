@@ -15,6 +15,7 @@ import { BoardMessageBody } from "../lib/boardMessageBody";
 import { buildTaskFileResolveMap, type TaskFileResolveMap } from "../lib/taskFileResolve";
 import { EditableTaskTitle } from "../lib/editableTaskTitle";
 import { localRenameTask, usesLocalFileBoard } from "../lib/localBoard";
+import { nestTasksByParent } from "../lib/homeTasks";
 import { AIDE_ROLE } from "../lib/principle";
 import {
   applyOrds,
@@ -231,9 +232,11 @@ function TaskList({
   taskFileMap,
   collapsed,
   onToggleCollapsed,
+  nestChildren,
 }: {
   title: string;
   tasks: Task[];
+  nestChildren?: boolean;
   empty: string;
   onComplete?: (task: Task) => void;
   completingId?: string | null;
@@ -257,6 +260,9 @@ function TaskList({
 }) {
   const collapsible = onToggleCollapsed != null;
   const bodyOpen = !collapsible || !collapsed;
+  const rows = nestChildren
+    ? nestTasksByParent(tasks)
+    : tasks.map((task) => ({ task, depth: 0 }));
 
   return (
     <section
@@ -299,7 +305,7 @@ function TaskList({
       {bodyOpen && drag?.hot && <p className="drop-hint">ここに置く</p>}
       {bodyOpen && tasks.length === 0 && !drag?.hot && <p className="muted">{empty}</p>}
       {bodyOpen &&
-        tasks.map((t) => {
+        rows.map(({ task: t, depth }) => {
         const d = domainKey(t);
         const { current: statusCurrent, next: statusNext } = taskStatusLines(t);
         const statusResolve = taskFileMap
@@ -307,9 +313,14 @@ function TaskList({
           : undefined;
         return (
           <div
-            className={`task${drag ? " task-draggable" : ""}${drag?.overBeforeId === t.id ? " task-over" : ""}${drag?.draggingId === t.id ? " task-lift" : ""}`}
+            className={`task${depth > 0 ? " task-nested" : ""}${drag ? " task-draggable" : ""}${drag?.overBeforeId === t.id ? " task-over" : ""}${drag?.draggingId === t.id ? " task-lift" : ""}`}
             key={t.id}
             data-task-id={t.id}
+            style={
+              depth > 0
+                ? ({ "--task-nest-depth": String(depth) } as React.CSSProperties)
+                : undefined
+            }
             draggable={Boolean(drag)}
             onMouseDown={
               drag
@@ -861,12 +872,22 @@ export function HomePage() {
     };
   }
 
+  function placeTaskRows(place: Place): Task[] {
+    if (place === "In Progress") return nestTasksByParent(inProgress).map((r) => r.task);
+    if (place === "TODO") return nestTasksByParent(todo).map((r) => r.task);
+    return want;
+  }
+
   async function dropTask(place: Place, beforeId: string | null) {
     const task = [...inProgress, ...todo, ...want].find((t) => t.id === dragId);
     setDragId(null);
     setOver(null);
     if (!task || beforeId === task.id) return;
-    const lists: Record<Place, Task[]> = { "In Progress": inProgress, TODO: todo, WANT: want };
+    const lists: Record<Place, Task[]> = {
+      "In Progress": placeTaskRows("In Progress"),
+      TODO: placeTaskRows("TODO"),
+      WANT: want,
+    };
     const target = lists[place].filter((t) => t.id !== task.id);
     const idx = beforeId ? target.findIndex((t) => t.id === beforeId) : target.length;
     const insertAt = idx < 0 ? target.length : idx;
@@ -983,11 +1004,13 @@ export function HomePage() {
         onRename={local ? renameTask : undefined}
         renamingId={renamingId}
         taskFileMap={taskFileMap}
+        nestChildren
       />
 
       <TaskList
         title="TODO"
         tasks={todo}
+        nestChildren
         empty="なし"
         onComplete={local ? completeTask : undefined}
         completingId={completingId}

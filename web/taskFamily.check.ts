@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { Task } from "./src/lib/api";
-import { taskFamilyNav } from "./src/lib/homeTasks";
+import { nestTasksByParent, taskFamilyNav } from "./src/lib/homeTasks";
 
 function t(
   id: string,
@@ -39,5 +39,28 @@ assert.deepEqual(
 );
 
 assert.equal(taskFamilyNav(t("x", "orphan", "file=health/tasks/x.md"), home).parent, null);
+
+const nested = nestTasksByParent(home);
+assert.deepEqual(
+  nested.map((r) => ({ id: r.task.id, depth: r.depth })),
+  [
+    { id: "p", depth: 0 },
+    { id: "c1", depth: 1 },
+    { id: "c2", depth: 1 },
+  ],
+);
+
+const orphanChild = t(
+  "o",
+  "orphan child",
+  "file=engineering/tasks/orphan.md",
+  "engineering/tasks/missing-parent.md",
+);
+assert.deepEqual(nestTasksByParent([home[0], orphanChild, ...home.slice(1)]).map((r) => r.task.id), [
+  "p",
+  "c1",
+  "c2",
+  "o",
+]);
 
 console.log("taskFamily.check: ok");
