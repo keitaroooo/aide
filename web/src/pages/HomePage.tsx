@@ -285,7 +285,14 @@ function TaskList({
               role={onBoardOpen ? "link" : undefined}
               tabIndex={onBoardOpen ? 0 : undefined}
             >
-              <div className="task-title">{t.title}</div>
+              <div className="task-title-row">
+                <div className="task-title">{t.title}</div>
+                {t.board_awaiting_reply && (
+                  <span className="task-awaiting-badge" aria-label="回答待ち">
+                    回答待ち
+                  </span>
+                )}
+              </div>
               {progressHint && <div className="task-progress-hint muted">{progressHint}</div>}
               {t.work_chat?.trim() && (
                 <div className="task-work-chat muted">Cursor: {t.work_chat.trim()}</div>

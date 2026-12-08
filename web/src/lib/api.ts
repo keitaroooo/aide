@@ -22,6 +22,7 @@ export interface Task {
   source_ref?: string | null;
   next_step?: string | null;
   last_progress?: string | null;
+  board_awaiting_reply?: boolean;
   /** Cursor 作業チャット名（tasks/*.md の `作業チャット:`） */
   work_chat?: string | null;
 }
