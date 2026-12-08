@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { cursorChatLabel, detailOf, fileOf } from "../organize";
+import { detailOf, fileOf } from "../organize";
 import { client, type Task } from "../lib/api";
 import {
   notifyBoardReply,
@@ -157,7 +157,6 @@ export function BoardPage() {
   const [digVisibleCount, setDigVisibleCount] = useState(DIG_HISTORY_CHUNK);
   const [taskNextStep, setTaskNextStep] = useState("");
   const [taskProgress, setTaskProgress] = useState<string[]>([]);
-  const [taskWorkChat, setTaskWorkChat] = useState("");
   const [taskFileMap, setTaskFileMap] = useState<TaskFileResolveMap>({});
   const [homeTasks, setHomeTasks] = useState<Task[]>([]);
   const threadEnd = useRef<HTMLDivElement>(null);
@@ -205,11 +204,9 @@ export function BoardPage() {
   function applyLocalTaskProgress(loc: {
     next_step?: string;
     progress?: string[];
-    work_chat?: string;
   }) {
     setTaskNextStep(loc.next_step?.trim() ?? "");
     setTaskProgress(loc.progress ?? []);
-    setTaskWorkChat(loc.work_chat?.trim() ?? "");
   }
 
   async function refreshLocalTaskStatus(current: Task) {
@@ -250,7 +247,6 @@ export function BoardPage() {
         setMessages([]);
         setTaskNextStep("");
         setTaskProgress([]);
-        setTaskWorkChat("");
         setError(loc.error ?? "tasks/*.md が見つかりません（notes に file= が必要）");
       } else {
         setMessages(loc.messages);
@@ -260,7 +256,6 @@ export function BoardPage() {
       setMessages(data.messages);
       setTaskNextStep("");
       setTaskProgress([]);
-      setTaskWorkChat(data.task.work_chat?.trim() ?? "");
     }
   }
 
@@ -602,13 +597,6 @@ export function BoardPage() {
   const currentProgress = (taskProgress[0] ?? "").trim();
   const showCurrentProgress = localBoard && currentProgress.length > 0;
   const showNextStep = localBoard && taskNextStep.trim().length > 0;
-  const workChat = task
-    ? cursorChatLabel({
-        work_chat: taskWorkChat || task.work_chat,
-        title: task.title,
-      })
-    : "";
-  const showWorkChat = Boolean(task);
   const boardFileResolve = useMemo(() => {
     if (Object.keys(taskFileMap).length === 0) return undefined;
     const contextFile = task ? fileOf(task.notes) : "";
@@ -631,8 +619,7 @@ export function BoardPage() {
     });
   }, [boardFileResolve, currentProgress, taskNextStep]);
   const showRelated = statusRelatedLinks.length > 0;
-  const showTaskStatus =
-    showWorkChat || showCurrentProgress || showNextStep || showRelated;
+  const showTaskStatus = showCurrentProgress || showNextStep || showRelated;
   const taskFamily = useMemo(
     () => (task ? taskFamilyNav(task, homeTasks) : { parent: null, children: [] }),
     [task, homeTasks],
@@ -697,9 +684,6 @@ export function BoardPage() {
 
       {showTaskStatus && (
         <section className="board-task-status" aria-label="進捗">
-          {showWorkChat && (
-            <p className="board-work-chat muted">Cursor · {workChat}</p>
-          )}
           {showCurrentProgress && (
             <div className="task-status-row">
               <span className="task-status-label">現状</span>

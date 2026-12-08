@@ -569,23 +569,6 @@ a.btn {
   border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-.task-work-chat,
-.board-work-chat {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  letter-spacing: 0.01em;
-}
-
-.board-work-chat {
-  padding-bottom: 0.15rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
-}
-
-.board-work-chat + .task-status-row {
-  padding-top: 0.1rem;
-}
-
 .task-status-related {
   display: flex;
   flex-wrap: wrap;

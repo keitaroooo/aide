@@ -20,11 +20,9 @@ import {
   applyOrds,
   beforeTitleIn,
   columnOf,
-  cursorChatLabel,
   detailOf,
   dueOf,
   compareDue,
-  isTasksMdFile,
   moveToColumn,
   type Place,
 } from "../organize";
@@ -218,13 +216,6 @@ function readInProgressCollapsed(): boolean {
   return false;
 }
 
-function homeCursorLine(task: Task, place?: Place): string | null {
-  if (place === "In Progress") return cursorChatLabel(task);
-  if (isTasksMdFile(fileOf(task))) return cursorChatLabel(task);
-  const chat = task.work_chat?.trim();
-  return chat || null;
-}
-
 function TaskList({
   title,
   tasks,
@@ -232,7 +223,6 @@ function TaskList({
   onComplete,
   completingId,
   tone,
-  place,
   extra,
   drag,
   onBoardOpen,
@@ -248,7 +238,6 @@ function TaskList({
   onComplete?: (task: Task) => void;
   completingId?: string | null;
   tone: string;
-  place?: Place;
   extra?: ReactNode;
   onBoardOpen?: (task: Task) => void;
   onRename?: (task: Task, newTitle: string) => void | Promise<void>;
@@ -312,7 +301,6 @@ function TaskList({
       {bodyOpen &&
         tasks.map((t) => {
         const d = domainKey(t);
-        const cursorLine = homeCursorLine(t, place);
         const { current: statusCurrent, next: statusNext } = taskStatusLines(t);
         const statusResolve = taskFileMap
           ? { map: taskFileMap, contextFile: fileOf(t) || undefined }
@@ -410,9 +398,6 @@ function TaskList({
                   </span>
                 )}
               </div>
-              {cursorLine && (
-                <p className="task-work-chat muted">Cursor · {cursorLine}</p>
-              )}
               {(statusCurrent || statusNext) && (
                 <div className="task-status-block" aria-label="進捗">
                   {statusCurrent && (
@@ -985,7 +970,6 @@ export function HomePage() {
         onComplete={local ? completeTask : undefined}
         completingId={completingId}
         tone={PLACE_TONE["In Progress"]}
-        place="In Progress"
         collapsed={inProgressCollapsed}
         onToggleCollapsed={() =>
           setInProgressCollapsed((cur) => {
