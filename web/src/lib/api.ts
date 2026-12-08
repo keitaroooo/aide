@@ -27,6 +27,26 @@ export interface Task {
   work_chat?: string | null;
 }
 
+export type CatalogItem = {
+  id: string;
+  title: string;
+  notes: string;
+  kind: string;
+  domain: string;
+  source: string;
+  source_ref: string;
+  status: string;
+};
+
+export type CatalogGroup = {
+  id: string;
+  label: string;
+  kind: string;
+  domain: string;
+  file: string;
+  items: CatalogItem[];
+};
+
 export function domainOf(t: Task): Domain | null {
   if (t.domain && (DOMAINS as readonly string[]).includes(t.domain)) return t.domain;
   const m = t.notes?.match(/(?:^|\s)domain=([a-z]+)/i);
@@ -85,6 +105,7 @@ export const client = {
       soon: Task[];
       should: Task[];
       someday: Task[];
+      catalog?: CatalogGroup[];
       todayEvents: Array<{ id: string; title: string; start_at: string | null; day?: string }>;
       weekEvents: Array<{ id: string; title: string; start_at: string | null; day?: string }>;
       timezone: string;

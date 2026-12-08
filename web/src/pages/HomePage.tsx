@@ -4,11 +4,14 @@ import {
   client,
   DOMAINS,
   domainOf,
+  type CatalogGroup,
+  type CatalogItem,
   type Domain,
   type Horizon,
   type Task,
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { BoardMessageBody } from "../lib/boardMessageBody";
 import { AIDE_ROLE } from "../lib/principle";
 import {
   applyOrds,
@@ -28,6 +31,7 @@ type LocalHomePayload = {
   soon: Task[];
   should: Task[];
   someday: Task[];
+  catalog?: CatalogGroup[];
   today?: string;
   timezone?: string;
   source: "md";
@@ -110,6 +114,14 @@ function isInProgress(t: Task): boolean {
   return columnOf(t) === "In Progress";
 }
 
+function isCatalogTask(t: Task): boolean {
+  return t.source === "catalog" || (t.source_ref?.startsWith("catalog:") ?? false);
+}
+
+function excludeCatalog(tasks: Task[]): Task[] {
+  return tasks.filter((t) => !isCatalogTask(t));
+}
+
 const STATUS_TRUNCATE = 100;
 
 function truncateStatus(text: string, max = STATUS_TRUNCATE): string {
@@ -168,6 +180,7 @@ const PLACE_TONE: Record<Place, string> = {
 
 const LS_HOME_TODO_COLLAPSED = "aide.home.todoCollapsed";
 const LS_HOME_WANT_COLLAPSED = "aide.home.wantCollapsed";
+const LS_HOME_LIST_COLLAPSED = "aide.home.listCollapsed";
 
 function readCollapsed(key: string): boolean {
   try {
@@ -348,13 +361,17 @@ function TaskList({
                   {statusCurrent && (
                     <div className="task-status-row">
                       <span className="task-status-label">現状</span>
-                      <p className="task-status-value">{statusCurrent}</p>
+                      <div className="task-status-value">
+                        <BoardMessageBody content={statusCurrent} />
+                      </div>
                     </div>
                   )}
                   {statusNext && (
                     <div className="task-status-row">
                       <span className="task-status-label">次の 1 手</span>
-                      <p className="task-status-value">{statusNext}</p>
+                      <div className="task-status-value">
+                        <BoardMessageBody content={statusNext} />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -369,6 +386,68 @@ function TaskList({
         );
       })}
       {bodyOpen && extra}
+    </section>
+  );
+}
+
+function CatalogListSection({
+  groups,
+  itemCount,
+  collapsed,
+  onToggleCollapsed,
+  onComplete,
+  completingId,
+}: {
+  groups: CatalogGroup[];
+  itemCount: number;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  onComplete?: (item: CatalogItem) => void;
+  completingId?: string | null;
+}) {
+  const bodyOpen = !collapsed;
+
+  return (
+    <section className="card place-card place-list">
+      <header className="place-head">
+        <button
+          type="button"
+          className="place-head-toggle"
+          onClick={onToggleCollapsed}
+          aria-expanded={bodyOpen}
+        >
+          <h2 className="section-title">LIST</h2>
+          <span className="place-count">{itemCount}</span>
+        </button>
+      </header>
+      {bodyOpen && itemCount === 0 && <p className="muted">なし</p>}
+      {bodyOpen &&
+        groups.map((g) => (
+          <div key={g.id} className="catalog-group">
+            <p className="catalog-group-label">{g.label}</p>
+            {g.items.map((item) => (
+              <div className="task" key={item.id} data-catalog-id={item.id}>
+                {onComplete && (
+                  <label className="task-check">
+                    <input
+                      type="checkbox"
+                      aria-label={`完了: ${item.title}`}
+                      disabled={completingId === item.id}
+                      onChange={() => onComplete(item)}
+                    />
+                  </label>
+                )}
+                <div className="task-main">
+                  <div className="task-title">{item.title}</div>
+                  {detailOf(item.notes) && (
+                    <div className="task-detail">{detailOf(item.notes)}</div>
+                  )}
+                  <div className="muted">{item.domain}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
     </section>
   );
 }
@@ -394,6 +473,8 @@ export function HomePage() {
   const [scrollTo, setScrollTo] = useState<string | null>(null);
   const [todoCollapsed, setTodoCollapsed] = useState(() => readCollapsed(LS_HOME_TODO_COLLAPSED));
   const [wantCollapsed, setWantCollapsed] = useState(() => readCollapsed(LS_HOME_WANT_COLLAPSED));
+  const [listCollapsed, setListCollapsed] = useState(() => readCollapsed(LS_HOME_LIST_COLLAPSED));
+  const [catalog, setCatalog] = useState<CatalogGroup[]>([]);
   const saveChain = useRef(Promise.resolve());
   const local = import.meta.env.DEV;
 
@@ -430,6 +511,7 @@ export function HomePage() {
       setSoon(data.soon);
       setShould(data.should);
       setSomeday(data.someday);
+      setCatalog(data.catalog ?? []);
       setToday(data.today ?? "");
       setTimezone(data.timezone ?? user?.timezone ?? "Asia/Tokyo");
       const items = [
@@ -466,6 +548,7 @@ export function HomePage() {
     setSoon(data.soon);
     setShould(data.should);
     setSomeday(data.someday ?? []);
+    setCatalog(data.catalog ?? []);
     setWeekEvents(data.weekEvents);
     setToday(data.today);
     setTimezone(data.timezone);
@@ -559,7 +642,10 @@ export function HomePage() {
   }, [searchParams, setSearchParams]);
 
   const dayGroups = useMemo(() => groupByDay(weekEvents), [weekEvents]);
-  const open = useMemo(() => [...inbox, ...should, ...soon], [inbox, should, soon]);
+  const open = useMemo(
+    () => excludeCatalog([...inbox, ...should, ...soon]),
+    [inbox, should, soon],
+  );
   const inProgress = useMemo(
     () => sortSection(byDomain(open.filter(isInProgress), labels)),
     [open, labels],
@@ -568,6 +654,33 @@ export function HomePage() {
     () => sortSection(byDomain(open.filter((t) => !isInProgress(t)), labels)),
     [open, labels],
   );
+
+  async function completeCatalogItem(item: CatalogItem) {
+    setCompletingId(item.id);
+    setNotice(null);
+    try {
+      const res = await fetch("/__local/complete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          source_ref: item.source_ref,
+          title: item.title,
+          notes: item.notes,
+        }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        matched?: boolean;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(body.error || "完了できなかった");
+      setNotice(body.matched ? "完了" : "完了（ファイルには無かった）");
+      await loadHome();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "完了できなかった");
+    } finally {
+      setCompletingId(null);
+    }
+  }
 
   async function completeTask(task: Task) {
     setCompletingId(task.id);
@@ -638,7 +751,26 @@ export function HomePage() {
     }
   }
 
-  const want = useMemo(() => sortSection(byDomain(someday, labels)), [someday, labels]);
+  const want = useMemo(
+    () => sortSection(byDomain(excludeCatalog(someday), labels)),
+    [someday, labels],
+  );
+
+  const catalogGroups = useMemo(() => {
+    const openGroups = catalog
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((item) => item.status === "open"),
+      }))
+      .filter((g) => g.items.length > 0);
+    if (labels.length === 0) return openGroups;
+    return openGroups.filter((g) => labels.includes(g.domain as Domain));
+  }, [catalog, labels]);
+
+  const catalogItemCount = useMemo(
+    () => catalogGroups.reduce((n, g) => n + g.items.length, 0),
+    [catalogGroups],
+  );
 
   function placeDrag(place: Place) {
     if (!local) return undefined;
@@ -833,6 +965,21 @@ export function HomePage() {
           })
         }
         drag={wantCollapsed ? undefined : placeDrag("WANT")}
+      />
+
+      <CatalogListSection
+        groups={catalogGroups}
+        itemCount={catalogItemCount}
+        collapsed={listCollapsed}
+        onToggleCollapsed={() =>
+          setListCollapsed((cur) => {
+            const next = !cur;
+            writeCollapsed(LS_HOME_LIST_COLLAPSED, next);
+            return next;
+          })
+        }
+        onComplete={local ? completeCatalogItem : undefined}
+        completingId={completingId}
       />
 
       <section className="card stack">

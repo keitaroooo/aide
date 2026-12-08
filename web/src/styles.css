@@ -361,6 +361,21 @@ a.btn {
   background: var(--someday);
 }
 
+.place-list::before {
+  background: #7a8f6e;
+}
+
+.catalog-group + .catalog-group {
+  margin-top: 0.65rem;
+}
+
+.catalog-group-label {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .place-head {
   display: flex;
   align-items: baseline;
