@@ -451,7 +451,10 @@ function CatalogListSection({
                   {detailOf(item.notes) && (
                     <div className="task-detail">{detailOf(item.notes)}</div>
                   )}
-                  <div className="muted">{item.domain}</div>
+                  <div className="muted">
+                    {item.domain}
+                    {dueOf(item) ? ` · 期限 ${dueOf(item)}` : ""}
+                  </div>
                 </div>
               </div>
             ))}
@@ -774,7 +777,9 @@ export function HomePage() {
     const openGroups = catalog
       .map((g) => ({
         ...g,
-        items: g.items.filter((item) => item.status === "open"),
+        items: g.items
+          .filter((item) => item.status === "open")
+          .sort((a, b) => compareDue(a, b)),
       }))
       .filter((g) => g.items.length > 0);
     if (labels.length === 0) return openGroups;

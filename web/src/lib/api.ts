@@ -36,6 +36,7 @@ export type CatalogItem = {
   source: string;
   source_ref: string;
   status: string;
+  due_at?: string | null;
 };
 
 export type CatalogGroup = {
