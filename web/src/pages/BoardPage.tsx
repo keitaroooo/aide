@@ -33,6 +33,40 @@ function isComposerSubmit(e: React.KeyboardEvent) {
   return e.key === "Enter" && !e.shiftKey;
 }
 
+const THINKING_CONTENT = "考え中…";
+
+function isThinkingSticky(m: BoardMessage): boolean {
+  return m.id.startsWith("temp-asst-") && m.content === THINKING_CONTENT;
+}
+
+function optimisticSticky(
+  id: string,
+  role: BoardMessage["role"],
+  content: string,
+  parent_id: string | null,
+): BoardMessage {
+  return {
+    id,
+    role,
+    content,
+    parent_id,
+    created_at: new Date().toISOString(),
+  };
+}
+
+function swapTempsForReal(
+  cur: BoardMessage[],
+  tempUserId: string,
+  tempAsstId: string,
+  real: BoardMessage[],
+): BoardMessage[] {
+  return [...cur.filter((m) => m.id !== tempUserId && m.id !== tempAsstId), ...real];
+}
+
+function dropThinkingSticky(cur: BoardMessage[], tempAsstId: string): BoardMessage[] {
+  return cur.filter((m) => m.id !== tempAsstId);
+}
+
 /** Even count so user/assistant pairs stay aligned in the default window. */
 const MAIN_HISTORY_CHUNK = 12;
 const DIG_HISTORY_CHUNK = 10;
@@ -107,6 +141,7 @@ export function BoardPage() {
   const digThreadEnd = useRef<HTMLDivElement>(null);
   const scrollMainToEnd = useRef(false);
   const scrollDigToEnd = useRef(false);
+  const sendingRef = useRef(false);
 
   const localBoard = task ? usesLocalFileBoard(task) : false;
 
@@ -228,11 +263,26 @@ export function BoardPage() {
   }
 
   async function sendMain(content: string, quoteAnchor?: string, quote?: string) {
-    if (!taskId || !content.trim() || !task) return;
+    if (!taskId || !content.trim() || !task || sendingRef.current) return;
+    const quoteText = quote ?? (quoteAnchor ? selection?.text : undefined);
+    const mainThread = messages.filter((m) => m.parent_id === null && !m.id.startsWith("temp-"));
+    const userBody = userContentWithQuote(content, quoteText);
+    const tempUserId = crypto.randomUUID();
+    const tempAsstId = `temp-asst-${crypto.randomUUID()}`;
+    const sentDraft = content.trim();
+
+    sendingRef.current = true;
     setSending(true);
     setError(null);
-    const quoteText = quote ?? (quoteAnchor ? selection?.text : undefined);
-    const mainThread = messages.filter((m) => m.parent_id === null);
+    setMessages((cur) => [
+      ...cur,
+      optimisticSticky(tempUserId, "user", userBody, null),
+      optimisticSticky(tempAsstId, "assistant", THINKING_CONTENT, null),
+    ]);
+    setMainVisibleCount((c) => Math.max(c, mainThread.length + 2));
+    scrollMainToEnd.current = true;
+    setDraft("");
+
     try {
       if (localBoard) {
         let current = task;
@@ -242,16 +292,15 @@ export function BoardPage() {
           current = p.task;
           promoted = p.promoted;
         }
-        const userBody = userContentWithQuote(content, quoteText);
         const userMsg = await localBoardAppend(current, {
-          id: crypto.randomUUID(),
+          id: tempUserId,
           role: "user",
           content: userBody,
           parent_id: null,
         });
         const chat = await localBoardChat(current, {
           history: mainThread.map((m) => ({ role: m.role, content: m.content })),
-          content: content.trim(),
+          content: sentDraft,
           quote: quoteText,
         });
         const assistantMsg = await localBoardAppend(current, {
@@ -262,28 +311,25 @@ export function BoardPage() {
         });
         await localAppendProgress(current, chat.progress_line);
         await refreshLocalTaskStatus(current);
-        setMessages((cur) => [...cur, userMsg, assistantMsg]);
-        setMainVisibleCount((c) => Math.max(c, mainThread.length + 2));
-        scrollMainToEnd.current = true;
-        setDraft("");
+        setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, [userMsg, assistantMsg]));
         if (promoted) await persistLocalMove(current);
         return;
       }
 
       const res = await client.boardSend(taskId, {
-        content: content.trim(),
+        content: sentDraft,
         parent_id: null,
         quote: quoteText,
       });
       setTask(res.task);
-      setMessages((cur) => [...cur, ...res.messages]);
+      setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, res.messages));
       setMainVisibleCount((c) => Math.max(c, mainThread.length + res.messages.length));
-      scrollMainToEnd.current = true;
-      setDraft("");
       if (res.promoted && res.task) await persistLocalMove(res.task);
     } catch (err) {
+      setMessages((cur) => dropThinkingSticky(cur, tempAsstId));
       setError(err instanceof Error ? err.message : "送信失敗");
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -294,21 +340,37 @@ export function BoardPage() {
   }
 
   async function sendDigression() {
-    if (!taskId || !digressionId || !digDraft.trim() || !task) return;
+    if (!taskId || !digressionId || !digDraft.trim() || !task || sendingRef.current) return;
+    const digThread = messages.filter(
+      (m) => m.parent_id === digressionId && !m.id.startsWith("temp-"),
+    );
+    const sentDraft = digDraft.trim();
+    const tempUserId = crypto.randomUUID();
+    const tempAsstId = `temp-asst-${crypto.randomUUID()}`;
+
+    sendingRef.current = true;
     setSending(true);
     setError(null);
-    const digThread = messages.filter((m) => m.parent_id === digressionId);
+    setMessages((cur) => [
+      ...cur,
+      optimisticSticky(tempUserId, "user", sentDraft, digressionId),
+      optimisticSticky(tempAsstId, "assistant", THINKING_CONTENT, digressionId),
+    ]);
+    setDigVisibleCount((c) => Math.max(c, digThread.length + 2));
+    scrollDigToEnd.current = true;
+    setDigDraft("");
+
     try {
       if (localBoard) {
         const userMsg = await localBoardAppend(task, {
-          id: crypto.randomUUID(),
+          id: tempUserId,
           role: "user",
-          content: digDraft.trim(),
+          content: sentDraft,
           parent_id: digressionId,
         });
         const chat = await localBoardChat(task, {
           history: digThread.map((m) => ({ role: m.role, content: m.content })),
-          content: digDraft.trim(),
+          content: sentDraft,
         });
         const assistantMsg = await localBoardAppend(task, {
           id: crypto.randomUUID(),
@@ -316,24 +378,21 @@ export function BoardPage() {
           content: chat.reply,
           parent_id: digressionId,
         });
-        setMessages((cur) => [...cur, userMsg, assistantMsg]);
-        setDigVisibleCount((c) => Math.max(c, digThread.length + 2));
-        scrollDigToEnd.current = true;
-        setDigDraft("");
+        setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, [userMsg, assistantMsg]));
         return;
       }
 
       const res = await client.boardSend(taskId, {
-        content: digDraft.trim(),
+        content: sentDraft,
         parent_id: digressionId,
       });
-      setMessages((cur) => [...cur, ...res.messages]);
+      setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, res.messages));
       setDigVisibleCount((c) => Math.max(c, digThread.length + res.messages.length));
-      scrollDigToEnd.current = true;
-      setDigDraft("");
     } catch (err) {
+      setMessages((cur) => dropThinkingSticky(cur, tempAsstId));
       setError(err instanceof Error ? err.message : "送信失敗");
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -488,7 +547,7 @@ export function BoardPage() {
                 key={m.id}
                 className={`board-sticky board-sticky-${m.role}${
                   digressionId === m.id ? " board-sticky--anchor" : ""
-                }`}
+                }${isThinkingSticky(m) ? " board-sticky--thinking" : ""}`}
                 data-msg-id={m.id}
               >
                 <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
@@ -501,6 +560,7 @@ export function BoardPage() {
               className="board-compose-sticky"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (sendingRef.current || !draft.trim()) return;
                 void sendMain(draft);
               }}
             >
@@ -510,12 +570,11 @@ export function BoardPage() {
                 onKeyDown={(e) => {
                   if (!isComposerSubmit(e)) return;
                   e.preventDefault();
-                  if (sending || !draft.trim()) return;
+                  if (sendingRef.current || !draft.trim()) return;
                   void sendMain(draft);
                 }}
                 placeholder="聞く…"
                 rows={3}
-                disabled={sending}
               />
             </form>
           )}
@@ -550,7 +609,9 @@ export function BoardPage() {
               {visibleDigMessages.map((m) => (
                 <article
                   key={m.id}
-                  className={`board-sticky board-sticky--dig board-sticky-${m.role}`}
+                  className={`board-sticky board-sticky--dig board-sticky-${m.role}${
+                    isThinkingSticky(m) ? " board-sticky--thinking" : ""
+                  }`}
                   data-msg-id={m.id}
                 >
                   <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
@@ -565,12 +626,11 @@ export function BoardPage() {
               onKeyDown={(e) => {
                 if (!isComposerSubmit(e)) return;
                 e.preventDefault();
-                if (sending || !digDraft.trim()) return;
+                if (sendingRef.current || !digDraft.trim()) return;
                 void sendDigression();
               }}
               placeholder="聞く…"
               rows={2}
-              disabled={sending}
             />
             <div className="board-return">
               <input
@@ -599,7 +659,9 @@ export function BoardPage() {
         >
           <button
             type="button"
+            disabled={sending}
             onClick={() => {
+              if (sendingRef.current) return;
               void sendMain(`（選択について）\n${selection.text}`, selection.anchorId, selection.text);
               setSelection(null);
             }}

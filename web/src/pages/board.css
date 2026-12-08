@@ -161,6 +161,11 @@
   transform: rotate(-0.35deg);
 }
 
+.board-sticky--thinking .board-msg-body {
+  opacity: 0.75;
+  font-style: italic;
+}
+
 .board-sticky-assistant::before {
   background: var(--accent);
 }
