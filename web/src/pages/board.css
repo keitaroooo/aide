@@ -28,6 +28,55 @@
   margin: 0.2rem 0 0;
 }
 
+.board-other-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.65rem;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--surface, #faf8f4) 92%, transparent);
+}
+
+.board-other-progress-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.board-other-progress-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(28rem, 72vw);
+}
+
+.board-other-progress-awaiting {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.board-thinking-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+}
+
+.board-thinking-cancel {
+  font-size: 0.78rem;
+  padding: 0;
+}
+
 .board-task-status {
   font-size: 0.9rem;
   padding: 0.65rem 0.85rem;

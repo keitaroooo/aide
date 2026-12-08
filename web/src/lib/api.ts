@@ -145,6 +145,7 @@ export const client = {
   boardSend: (
     taskId: string,
     body: { content: string; parent_id?: string | null; quote?: string },
+    signal?: AbortSignal,
   ) =>
     api<{
       messages: Array<{
@@ -157,7 +158,11 @@ export const client = {
       task: Task;
       promoted?: boolean;
       used?: string;
-    }>(`/api/tasks/${taskId}/board/messages`, { method: "POST", body: JSON.stringify(body) }),
+    }>(`/api/tasks/${taskId}/board/messages`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal,
+    }),
   boardReturn: (taskId: string, digressionId: string, summary: string) =>
     api<{
       messages: Array<{

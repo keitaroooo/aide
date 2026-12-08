@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { detailOf } from "../organize";
 import { client, type Task } from "../lib/api";
+import {
+  notifyBoardReply,
+  prepareBoardReplyNotification,
+} from "../lib/boardNotify";
+import { isInProgressTask, loadHomeBuckets, openTasks } from "../lib/homeTasks";
 import type { Horizon } from "../lib/api";
 import {
   localAppendProgress,
@@ -37,6 +42,12 @@ const THINKING_CONTENT = "考え中…";
 
 function isThinkingSticky(m: BoardMessage): boolean {
   return m.id.startsWith("temp-asst-") && m.content === THINKING_CONTENT;
+}
+
+function thinkingBody(startedAt: number | null): string {
+  if (!startedAt) return THINKING_CONTENT;
+  const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+  return `${THINKING_CONTENT} ${s}s`;
 }
 
 function optimisticSticky(
@@ -120,7 +131,9 @@ async function persistLocalMove(task: Task) {
 
 export function BoardPage() {
   const { id: taskId } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [task, setTask] = useState<Task | null>(null);
+  const [otherInProgress, setOtherInProgress] = useState<Task[]>([]);
   const [messages, setMessages] = useState<BoardMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -142,8 +155,40 @@ export function BoardPage() {
   const scrollMainToEnd = useRef(false);
   const scrollDigToEnd = useRef(false);
   const sendingRef = useRef(false);
+  const inflightAbortRef = useRef<AbortController | null>(null);
+  const [activeThinkingId, setActiveThinkingId] = useState<string | null>(null);
+  const [thinkingStartedAt, setThinkingStartedAt] = useState<number | null>(null);
+  const [, setThinkingTick] = useState(0);
 
   const localBoard = task ? usesLocalFileBoard(task) : false;
+
+  function beginInflightWait(tempAsstId: string) {
+    inflightAbortRef.current?.abort();
+    const ac = new AbortController();
+    inflightAbortRef.current = ac;
+    setActiveThinkingId(tempAsstId);
+    setThinkingStartedAt(Date.now());
+    return ac;
+  }
+
+  function endInflightWait() {
+    inflightAbortRef.current = null;
+    setActiveThinkingId(null);
+    setThinkingStartedAt(null);
+  }
+
+  function cancelInflightWait() {
+    const thinkingId = activeThinkingId;
+    inflightAbortRef.current?.abort();
+    inflightAbortRef.current = null;
+    if (thinkingId) {
+      setMessages((cur) => dropThinkingSticky(cur, thinkingId));
+    }
+    sendingRef.current = false;
+    setSending(false);
+    setActiveThinkingId(null);
+    setThinkingStartedAt(null);
+  }
 
   function applyLocalTaskProgress(loc: {
     next_step?: string;
@@ -187,6 +232,31 @@ export function BoardPage() {
   useEffect(() => {
     void load().catch((e) => setError(e instanceof Error ? e.message : "読み込み失敗"));
   }, [taskId]);
+
+  useEffect(() => {
+    if (!taskId) return;
+    let cancelled = false;
+    void loadHomeBuckets()
+      .then((buckets) => {
+        if (cancelled) return;
+        const list = openTasks(buckets)
+          .filter((t) => isInProgressTask(t) && t.id !== taskId)
+          .sort((a, b) => a.title.localeCompare(b.title, "ja"));
+        setOtherInProgress(list);
+      })
+      .catch(() => {
+        if (!cancelled) setOtherInProgress([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [taskId]);
+
+  useEffect(() => {
+    if (!thinkingStartedAt) return;
+    const id = window.setInterval(() => setThinkingTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [thinkingStartedAt]);
 
   useEffect(() => {
     setMainVisibleCount(MAIN_HISTORY_CHUNK);
@@ -274,6 +344,8 @@ export function BoardPage() {
     sendingRef.current = true;
     setSending(true);
     setError(null);
+    prepareBoardReplyNotification();
+    const inflight = beginInflightWait(tempAsstId);
     setMessages((cur) => [
       ...cur,
       optimisticSticky(tempUserId, "user", userBody, null),
@@ -298,11 +370,15 @@ export function BoardPage() {
           content: userBody,
           parent_id: null,
         });
-        const chat = await localBoardChat(current, {
-          history: mainThread.map((m) => ({ role: m.role, content: m.content })),
-          content: sentDraft,
-          quote: quoteText,
-        });
+        const chat = await localBoardChat(
+          current,
+          {
+            history: mainThread.map((m) => ({ role: m.role, content: m.content })),
+            content: sentDraft,
+            quote: quoteText,
+          },
+          inflight.signal,
+        );
         const assistantMsg = await localBoardAppend(current, {
           id: crypto.randomUUID(),
           role: "assistant",
@@ -312,23 +388,31 @@ export function BoardPage() {
         await localAppendProgress(current, chat.progress_line);
         await refreshLocalTaskStatus(current);
         setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, [userMsg, assistantMsg]));
+        notifyBoardReply(current.title);
         if (promoted) await persistLocalMove(current);
         return;
       }
 
-      const res = await client.boardSend(taskId, {
-        content: sentDraft,
-        parent_id: null,
-        quote: quoteText,
-      });
+      const res = await client.boardSend(
+        taskId,
+        {
+          content: sentDraft,
+          parent_id: null,
+          quote: quoteText,
+        },
+        inflight.signal,
+      );
       setTask(res.task);
       setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, res.messages));
       setMainVisibleCount((c) => Math.max(c, mainThread.length + res.messages.length));
+      notifyBoardReply(res.task.title);
       if (res.promoted && res.task) await persistLocalMove(res.task);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setMessages((cur) => dropThinkingSticky(cur, tempAsstId));
       setError(err instanceof Error ? err.message : "送信失敗");
     } finally {
+      endInflightWait();
       sendingRef.current = false;
       setSending(false);
     }
@@ -351,6 +435,8 @@ export function BoardPage() {
     sendingRef.current = true;
     setSending(true);
     setError(null);
+    prepareBoardReplyNotification();
+    const inflight = beginInflightWait(tempAsstId);
     setMessages((cur) => [
       ...cur,
       optimisticSticky(tempUserId, "user", sentDraft, digressionId),
@@ -368,10 +454,14 @@ export function BoardPage() {
           content: sentDraft,
           parent_id: digressionId,
         });
-        const chat = await localBoardChat(task, {
-          history: digThread.map((m) => ({ role: m.role, content: m.content })),
-          content: sentDraft,
-        });
+        const chat = await localBoardChat(
+          task,
+          {
+            history: digThread.map((m) => ({ role: m.role, content: m.content })),
+            content: sentDraft,
+          },
+          inflight.signal,
+        );
         const assistantMsg = await localBoardAppend(task, {
           id: crypto.randomUUID(),
           role: "assistant",
@@ -379,19 +469,27 @@ export function BoardPage() {
           parent_id: digressionId,
         });
         setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, [userMsg, assistantMsg]));
+        notifyBoardReply(task.title);
         return;
       }
 
-      const res = await client.boardSend(taskId, {
-        content: sentDraft,
-        parent_id: digressionId,
-      });
+      const res = await client.boardSend(
+        taskId,
+        {
+          content: sentDraft,
+          parent_id: digressionId,
+        },
+        inflight.signal,
+      );
       setMessages((cur) => swapTempsForReal(cur, tempUserId, tempAsstId, res.messages));
       setDigVisibleCount((c) => Math.max(c, digThread.length + res.messages.length));
+      notifyBoardReply(task.title);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setMessages((cur) => dropThinkingSticky(cur, tempAsstId));
       setError(err instanceof Error ? err.message : "送信失敗");
     } finally {
+      endInflightWait();
       sendingRef.current = false;
       setSending(false);
     }
@@ -479,6 +577,24 @@ export function BoardPage() {
         {metaDetail && <p className="muted board-meta">{metaDetail}</p>}
       </header>
 
+      {otherInProgress.length > 0 && (
+        <nav className="board-other-progress" aria-label="他の In Progress">
+          {otherInProgress.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="board-other-progress-item linkish"
+              onClick={() => navigate(`/tasks/${t.id}/board`)}
+            >
+              <span className="board-other-progress-title">{t.title}</span>
+              {t.board_awaiting_reply && (
+                <span className="board-other-progress-awaiting">回答待ち</span>
+              )}
+            </button>
+          ))}
+        </nav>
+      )}
+
       {error && <p className="board-error">{error}</p>}
 
       {showTaskStatus && (
@@ -551,7 +667,22 @@ export function BoardPage() {
                 data-msg-id={m.id}
               >
                 <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
-                <pre className="board-msg-body">{m.content}</pre>
+                {isThinkingSticky(m) ? (
+                  <div className="board-thinking-row">
+                    <pre className="board-msg-body">{thinkingBody(thinkingStartedAt)}</pre>
+                    {activeThinkingId === m.id && (
+                      <button
+                        type="button"
+                        className="board-thinking-cancel linkish"
+                        onClick={() => cancelInflightWait()}
+                      >
+                        中止
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <pre className="board-msg-body">{m.content}</pre>
+                )}
               </article>
             ))}
           </div>
@@ -615,7 +746,22 @@ export function BoardPage() {
                   data-msg-id={m.id}
                 >
                   <span className="board-msg-role">{m.role === "user" ? "あなた" : "Aide"}</span>
-                  <pre className="board-msg-body">{m.content}</pre>
+                  {isThinkingSticky(m) ? (
+                    <div className="board-thinking-row">
+                      <pre className="board-msg-body">{thinkingBody(thinkingStartedAt)}</pre>
+                      {activeThinkingId === m.id && (
+                        <button
+                          type="button"
+                          className="board-thinking-cancel linkish"
+                          onClick={() => cancelInflightWait()}
+                        >
+                          中止
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <pre className="board-msg-body">{m.content}</pre>
+                  )}
                 </article>
               ))}
               <div ref={digThreadEnd} />

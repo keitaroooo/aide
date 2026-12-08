@@ -97,6 +97,7 @@ export async function localBoardChat(
     quote?: string;
     history: Array<{ role: string; content: string }>;
   },
+  signal?: AbortSignal,
 ): Promise<{ reply: string; used: string; progress_line: string }> {
   const res = await fetch("/__local/board/chat", {
     method: "POST",
@@ -107,6 +108,7 @@ export async function localBoardChat(
       quote: params.quote ?? "",
       history_json: JSON.stringify(params.history),
     }),
+    signal,
   });
   const body = (await res.json().catch(() => ({}))) as {
     reply?: string;
