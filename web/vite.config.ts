@@ -8,7 +8,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 const webDir = path.dirname(fileURLToPath(import.meta.url));
 
-/** Local dev only. Add/complete writes task-list.md and syncs production D1. */
+/** Local dev only. Add/complete writes keitaro-yamaguchi task-list / tasks md. */
 function localTasks(): Plugin {
   const repo =
     process.env.KEITARO_YAMAGUCHI ?? path.resolve(webDir, "../../keitaro-yamaguchi");
@@ -48,14 +48,18 @@ function localTasks(): Plugin {
     promise: Promise<SpawnResult>,
   ) {
     let finished = false;
-    const onAbort = () => {
+    const killIfNeeded = () => {
       if (!finished) child.kill();
     };
-    req?.on("close", onAbort);
+    // req "close" also fires after a normal POST body end; do not kill the child then.
+    req?.on("aborted", killIfNeeded);
+    res?.on("close", () => {
+      if (!finished && res && !res.writableEnded) killIfNeeded();
+    });
     void promise
       .then((run) => {
         finished = true;
-        req?.off("close", onAbort);
+        req?.off("aborted", killIfNeeded);
         if (!res || res.writableEnded) return;
         res.setHeader("content-type", "application/json");
         if (run.status !== 0) {
@@ -67,7 +71,7 @@ function localTasks(): Plugin {
       })
       .catch((err: Error) => {
         finished = true;
-        req?.off("close", onAbort);
+        req?.off("aborted", killIfNeeded);
         if (!res || res.writableEnded) return;
         res.statusCode = 500;
         res.setHeader("content-type", "application/json");
