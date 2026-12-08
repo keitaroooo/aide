@@ -130,6 +130,7 @@ const STATUS_TRUNCATE = 100;
 function truncateStatus(text: string, max = STATUS_TRUNCATE): string {
   const raw = text.trim();
   if (!raw) return "";
+  if (raw.includes("](") || raw.includes("https://")) return raw;
   return raw.length > max ? `${raw.slice(0, max - 1)}…` : raw;
 }
 
