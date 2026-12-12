@@ -164,12 +164,13 @@ function sortSection(tasks: Task[]): Task[] {
     const ao = ordOf(a);
     const bo = ordOf(b);
     if (ao != null && bo != null) {
+      if (ao !== bo) return ao - bo;
       const ad = DOMAIN_ORDER.indexOf(domainKey(a));
       const bd = DOMAIN_ORDER.indexOf(domainKey(b));
       const ai = ad < 0 ? DOMAIN_ORDER.length : ad;
       const bi = bd < 0 ? DOMAIN_ORDER.length : bd;
       if (ai !== bi) return ai - bi;
-      return ao - bo;
+      return 0;
     }
     if (ao != null) return -1;
     if (bo != null) return 1;
