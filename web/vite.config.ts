@@ -284,8 +284,8 @@ export default defineConfig({
         name: "Aide",
         short_name: "Aide",
         description: "話すだけで、やることを整える",
-        theme_color: "#f8f9fa",
-        background_color: "#f8f9fa",
+        theme_color: "#f2f2f2",
+        background_color: "#f2f2f2",
         display: "standalone",
         start_url: "/",
         icons: [

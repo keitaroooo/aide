@@ -79,7 +79,7 @@ export function LoginPage() {
 
         {error && (
           <>
-            <p style={{ color: "#c53030" }}>{error}</p>
+            <p className="login-error">{error}</p>
             {devAuto && (
               <button className="btn primary" disabled={busy} onClick={() => void devLogin()}>
                 {busy ? "…" : "再試行"}

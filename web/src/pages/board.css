@@ -1,4 +1,4 @@
-/* Task board — astphere card look */
+/* Task board — DADS tokens */
 
 .board-page {
   position: relative;
@@ -17,12 +17,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: var(--ink-soft);
 }
 
 .board-back:hover {
-  color: #2b6cb0;
+  color: var(--accent);
 }
 
 .board-back .brand-mark {
@@ -33,9 +33,9 @@
 .board-title {
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #1a202c;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .board-title .task-title {
@@ -48,18 +48,18 @@
   width: 100%;
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   padding: 0.15rem 0.4rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-neutral-solid-gray-600);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
 .board-title-input:focus {
-  outline: 2px solid #1a202c;
-  outline-offset: 1px;
-  border-color: #1a202c;
-  box-shadow: 0 0 0 4px #ffff00;
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+  border-color: var(--color-neutral-black);
+  box-shadow: var(--focus-ring);
 }
 
 .board-meta {
@@ -71,11 +71,11 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.5rem 0.65rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--ink-soft);
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
-  background: #fff;
+  background: var(--color-neutral-white);
 }
 
 .board-task-family-row {
@@ -87,8 +87,8 @@
 
 .board-task-family-label {
   flex-shrink: 0;
-  font-weight: 600;
-  font-size: 0.8rem;
+  font-weight: 700;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
@@ -103,7 +103,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: min(28rem, 72vw);
-  color: #2b6cb0;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .board-other-progress {
@@ -112,11 +114,11 @@
   align-items: center;
   gap: 0.25rem 0.65rem;
   padding: 0.4rem 0.55rem;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--ink-soft);
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
-  background: #fff;
+  background: var(--color-neutral-white);
 }
 
 .board-other-progress-item {
@@ -139,8 +141,8 @@
 
 .board-other-progress-mark {
   flex-shrink: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 700;
   line-height: 1.35;
   border-radius: 999px;
   padding: 0.05rem 0.38rem;
@@ -149,16 +151,15 @@
 }
 
 .board-other-progress-mark--awaiting {
-  color: #1a202c;
-  background: #ffff00;
-  border: 1px solid #c6b800;
+  color: var(--ink);
+  background: var(--chip);
+  border: 1px solid var(--ink);
 }
 
 .board-other-progress-mark--idle {
   font-weight: 400;
   color: var(--ink-soft);
   border: 1px solid var(--line);
-  opacity: 0.8;
 }
 
 .board-thinking-row {
@@ -169,7 +170,7 @@
 }
 
 .board-thinking-cancel {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   padding: 0;
 }
 
@@ -177,7 +178,7 @@
   margin-top: 0.15rem;
   margin-bottom: 0.25rem;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--color-neutral-white);
 }
 
 .board-head + .board-task-status {
@@ -185,7 +186,7 @@
 }
 
 .board-msg-body .board-msg-link {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -193,12 +194,12 @@
 .board-msg-body .board-msg-link--local {
   text-decoration: none;
   font-weight: 500;
-  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  border-bottom: 1px dashed var(--link);
 }
 
 .board-msg-body .board-msg-link--task,
 a.board-msg-link--task {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -208,7 +209,7 @@ a.board-msg-link--task {
   font-size: 0.88em;
   padding: 0.05rem 0.3rem;
   border-radius: 3px;
-  background: #edf2f7;
+  background: var(--color-neutral-solid-gray-50);
 }
 
 .board-msg-body .board-msg-img {
@@ -247,7 +248,7 @@ a.board-msg-link--task {
   padding: 1rem;
   border-radius: var(--card-radius);
   border: 1px solid var(--line);
-  background-color: #fff;
+  background-color: var(--color-neutral-white);
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -264,7 +265,7 @@ a.board-msg-link--task {
 
 .board-history-more {
   align-self: center;
-  font-size: 0.88rem;
+  font-size: 1rem;
   padding: 0.15rem 0.35rem;
 }
 
@@ -277,18 +278,18 @@ a.board-msg-link--task {
   padding: 0.7rem 0.85rem 0.8rem;
   border-radius: var(--card-radius);
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--color-neutral-white);
   box-shadow: var(--shadow);
 }
 
 .board-sticky-user {
   align-self: flex-end;
-  background: #f8fafc;
+  background: var(--color-neutral-solid-gray-50);
 }
 
 .board-sticky-assistant {
   align-self: flex-start;
-  background: #fff;
+  background: var(--color-neutral-white);
 }
 
 .board-sticky--thinking .board-msg-body {
@@ -297,28 +298,28 @@ a.board-msg-link--task {
 }
 
 .board-sticky--anchor {
-  outline: 2px solid #1a202c;
+  outline: var(--focus-outline);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px #ffff00;
+  box-shadow: var(--focus-ring);
 }
 
 .board-msg-role {
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink-soft);
   text-transform: uppercase;
   margin-bottom: 0.1rem;
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid #edf2f7;
+  border-bottom: 1px solid var(--color-neutral-solid-gray-100);
 }
 
 .board-msg-body {
   margin: 0;
   white-space: pre-wrap;
   font-family: inherit;
-  font-size: 0.95rem;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.7;
   color: var(--ink);
 }
 
@@ -328,7 +329,7 @@ a.board-msg-link--task {
   margin-top: 0.25rem;
   padding: 0.75rem;
   border-radius: var(--card-radius);
-  background: #fff;
+  background: var(--color-neutral-white);
   border: 1px dashed var(--line);
   box-shadow: none;
   display: flex;
@@ -343,8 +344,8 @@ a.board-msg-link--task {
   resize: vertical;
   padding: 0.55rem 0.7rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid var(--color-neutral-solid-gray-600);
+  background: var(--color-neutral-white);
   color: var(--ink);
 }
 
@@ -355,10 +356,10 @@ a.board-msg-link--task {
 .board-compose-sticky textarea:focus,
 .board-dig-sticky textarea:focus,
 .board-return input:focus {
-  outline: 2px solid #1a202c;
-  outline-offset: 1px;
-  border-color: #1a202c;
-  box-shadow: 0 0 0 4px #ffff00;
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+  border-color: var(--color-neutral-black);
+  box-shadow: var(--focus-ring);
 }
 
 .board-dig-sticky {
@@ -368,7 +369,7 @@ a.board-msg-link--task {
   padding: 0.85rem;
   max-height: min(70vh, 540px);
   border-radius: var(--card-radius);
-  background: #fff;
+  background: var(--color-neutral-white);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   align-self: start;
@@ -393,7 +394,7 @@ a.board-msg-link--task {
 
 .board-dig-head .section-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .board-dig-thread {
@@ -408,7 +409,7 @@ a.board-msg-link--task {
 .board-sticky--dig {
   width: 100%;
   transform: none;
-  background: #f8fafc;
+  background: var(--color-neutral-solid-gray-50);
   border: 1px solid var(--line);
   box-shadow: none;
 }
@@ -419,7 +420,7 @@ a.board-msg-link--task {
   gap: 0.4rem;
   align-items: center;
   padding-top: 0.25rem;
-  border-top: 1px solid #edf2f7;
+  border-top: 1px solid var(--color-neutral-solid-gray-100);
 }
 
 .board-return input {
@@ -431,7 +432,7 @@ a.board-msg-link--task {
 .board-return button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--color-neutral-white);
   color: var(--ink);
   border-radius: var(--control-radius);
   padding: 0.45rem 0.7rem;
@@ -450,7 +451,7 @@ a.board-msg-link--task {
   display: flex;
   gap: 0.25rem;
   padding: 0.35rem;
-  background: #fff;
+  background: var(--color-neutral-white);
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   box-shadow: var(--shadow);
@@ -458,22 +459,22 @@ a.board-msg-link--task {
 
 .board-sel-menu button {
   appearance: none;
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #1a202c;
+  border: 1px solid var(--line);
+  background: var(--color-neutral-white);
+  color: var(--ink);
   border-radius: 999px;
   padding: 4px 12px;
-  font-size: 13px;
+  font-size: 16px;
   cursor: pointer;
 }
 
 .board-sel-menu button:hover:not(:disabled) {
-  background: #ffff00;
-  border-color: #c6b800;
-  color: #1a202c;
+  background: var(--chip);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .board-error {
-  color: #c53030;
+  color: var(--color-semantic-error-1);
   margin: 0;
 }
