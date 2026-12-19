@@ -49,7 +49,7 @@ export function LoginPage() {
     <div className="login-screen">
       <div className="login-panel card fade-in stack">
         <div className="brand-row">
-          <img className="brand-mark brand-mark-lg" src="/icon.svg" alt="" width={42} height={42} />
+          <img className="brand-mark brand-mark-lg" src="/keitaroooo.svg" alt="" width={42} height={42} />
           <h1>Aide</h1>
         </div>
         <p className="muted" style={{ margin: 0 }}>
@@ -79,7 +79,7 @@ export function LoginPage() {
 
         {error && (
           <>
-            <p style={{ color: "var(--accent)" }}>{error}</p>
+            <p style={{ color: "#c53030" }}>{error}</p>
             {devAuto && (
               <button className="btn primary" disabled={busy} onClick={() => void devLogin()}>
                 {busy ? "…" : "再試行"}

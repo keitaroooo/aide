@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="keitaroooo">
+  <defs>
+    <linearGradient id="k-stem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0000FF"/>
+      <stop offset="100%" stop-color="#00FFFF"/>
+    </linearGradient>
+    <linearGradient id="k-up" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00FF00"/>
+      <stop offset="100%" stop-color="#FFFF00"/>
+    </linearGradient>
+    <linearGradient id="k-down" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF0000"/>
+      <stop offset="100%" stop-color="#FF00FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M20.58 17.41v69.49" fill="none" stroke="url(#k-stem)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M20.64 49.49 74.44 20.2" fill="none" stroke="url(#k-up)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M44.08 37.07 72.95 86.77" fill="none" stroke="url(#k-down)" stroke-width="8" stroke-linecap="round"/>
+</svg>

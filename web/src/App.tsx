@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { AppHeader } from "./components/AppHeader";
 import { useAuth } from "./lib/auth";
 import { BoardPage } from "./pages/BoardPage";
 import { HomePage } from "./pages/HomePage";
@@ -9,27 +10,36 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="login-screen">
-        <p className="muted">読み込み中…</p>
-      </div>
+      <>
+        <AppHeader />
+        <div className="login-screen">
+          <p className="muted">読み込み中…</p>
+        </div>
+      </>
     );
   }
 
   if (!user) {
     return (
-      <Routes>
-        <Route path="*" element={<LoginPage />} />
-      </Routes>
+      <>
+        <AppHeader />
+        <Routes>
+          <Route path="*" element={<LoginPage />} />
+        </Routes>
+      </>
     );
   }
 
   return (
-    <div className="app-shell">
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/tasks/:id/board" element={<BoardPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </div>
+    <>
+      <AppHeader />
+      <div className="app-shell">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/tasks/:id/board" element={<BoardPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+    </>
   );
 }

@@ -279,18 +279,18 @@ export default defineConfig({
       filename: "sw.ts",
       registerType: "autoUpdate",
       injectRegister: false,
-      includeAssets: ["icon.svg"],
+      includeAssets: ["icon.svg", "keitaroooo.svg"],
       manifest: {
         name: "Aide",
         short_name: "Aide",
         description: "話すだけで、やることを整える",
-        theme_color: "#1a3a2f",
-        background_color: "#f3efe6",
+        theme_color: "#f8f9fa",
+        background_color: "#f8f9fa",
         display: "standalone",
         start_url: "/",
         icons: [
           {
-            src: "/icon.svg",
+            src: "/keitaroooo.svg",
             sizes: "any",
             type: "image/svg+xml",
             purpose: "any maskable",

@@ -946,10 +946,7 @@ export function HomePage() {
   return (
     <div className="stack fade-in">
       <header className="home-head">
-        <div className="brand-row">
-          <img className="brand-mark" src="/icon.svg" alt="" width={32} height={32} />
-          <h1>Aide</h1>
-        </div>
+        <h1>Aide</h1>
         <p className="muted" style={{ margin: "0.2rem 0 0" }}>
           {AIDE_ROLE}
         </p>

@@ -1,8 +1,8 @@
-/* Task board — canvas + sticky notes (what-do-you-mean inspired) */
+/* Task board — astphere card look */
 
 .board-page {
   position: relative;
-  min-height: calc(100vh - 4rem);
+  min-height: calc(100vh - 6rem);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -21,16 +21,21 @@
   color: var(--ink-soft);
 }
 
+.board-back:hover {
+  color: #2b6cb0;
+}
+
 .board-back .brand-mark {
   width: 1.35rem;
   height: 1.35rem;
-  border-radius: 6px;
 }
 
 .board-title {
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1a202c;
 }
 
 .board-title .task-title {
@@ -43,11 +48,18 @@
   width: 100%;
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   padding: 0.15rem 0.4rem;
   border: 1px solid var(--line);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   background: var(--surface);
+}
+
+.board-title-input:focus {
+  outline: 2px solid #1a202c;
+  outline-offset: 1px;
+  border-color: #1a202c;
+  box-shadow: 0 0 0 4px #ffff00;
 }
 
 .board-meta {
@@ -58,12 +70,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.35rem 0.5rem;
+  padding: 0.5rem 0.65rem;
   font-size: 0.85rem;
   color: var(--ink-soft);
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
-  background: var(--surface);
+  background: #fff;
 }
 
 .board-task-family-row {
@@ -91,6 +103,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: min(28rem, 72vw);
+  color: #2b6cb0;
 }
 
 .board-other-progress {
@@ -98,12 +111,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.65rem;
-  padding: 0.3rem 0.45rem;
+  padding: 0.4rem 0.55rem;
   font-size: 0.82rem;
   color: var(--ink-soft);
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
-  background: var(--surface);
+  background: #fff;
 }
 
 .board-other-progress-item {
@@ -136,8 +149,9 @@
 }
 
 .board-other-progress-mark--awaiting {
-  color: var(--accent);
-  border: 1px solid rgba(196, 92, 38, 0.4);
+  color: #1a202c;
+  background: #ffff00;
+  border: 1px solid #c6b800;
 }
 
 .board-other-progress-mark--idle {
@@ -163,6 +177,7 @@
   margin-top: 0.15rem;
   margin-bottom: 0.25rem;
   flex-shrink: 0;
+  background: #fff;
 }
 
 .board-head + .board-task-status {
@@ -193,7 +208,7 @@ a.board-msg-link--task {
   font-size: 0.88em;
   padding: 0.05rem 0.3rem;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--line) 35%, transparent);
+  background: #edf2f7;
 }
 
 .board-msg-body .board-msg-img {
@@ -229,14 +244,10 @@ a.board-msg-link--task {
 .board-canvas {
   position: relative;
   min-height: 48vh;
-  padding: 1.25rem 1rem 1rem;
+  padding: 1rem;
   border-radius: var(--card-radius);
   border: 1px solid var(--line);
-  background-color: #ebe4d4;
-  background-image:
-    linear-gradient(rgba(26, 58, 47, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(26, 58, 47, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: #fff;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -263,34 +274,21 @@ a.board-msg-link--task {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  padding: 0.65rem 0.85rem 0.75rem;
-  border-radius: 3px 3px 14px 3px;
-  box-shadow: 1px 2px 6px rgba(26, 58, 47, 0.08);
-}
-
-.board-sticky::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  border-radius: 3px 3px 0 0;
-  opacity: 0.35;
+  padding: 0.7rem 0.85rem 0.8rem;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow);
 }
 
 .board-sticky-user {
   align-self: flex-end;
-  background: linear-gradient(165deg, #fff9e8 0%, #f5e6b8 100%);
-}
-
-.board-sticky-user::before {
-  background: #d4a84b;
+  background: #f8fafc;
 }
 
 .board-sticky-assistant {
   align-self: flex-start;
-  background: linear-gradient(165deg, #f8fff9 0%, #dcefe4 100%);
+  background: #fff;
 }
 
 .board-sticky--thinking .board-msg-body {
@@ -298,25 +296,21 @@ a.board-msg-link--task {
   font-style: italic;
 }
 
-.board-sticky-assistant::before {
-  background: var(--accent);
-}
-
 .board-sticky--anchor {
-  outline: 2px dashed var(--accent-soft);
-  outline-offset: 4px;
-  box-shadow: 0 0 0 1px var(--accent-soft);
+  outline: 2px solid #1a202c;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #ffff00;
 }
 
 .board-msg-role {
   font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: color-mix(in srgb, var(--ink-soft) 88%, var(--accent));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
   text-transform: uppercase;
   margin-bottom: 0.1rem;
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-bottom: 1px solid #edf2f7;
 }
 
 .board-msg-body {
@@ -333,8 +327,8 @@ a.board-msg-link--task {
   align-self: center;
   margin-top: 0.25rem;
   padding: 0.75rem;
-  border-radius: 3px 3px 14px 3px;
-  background: rgba(255, 253, 248, 0.92);
+  border-radius: var(--card-radius);
+  background: #fff;
   border: 1px dashed var(--line);
   box-shadow: none;
   display: flex;
@@ -342,14 +336,29 @@ a.board-msg-link--task {
   gap: 0.5rem;
 }
 
-.board-compose-sticky textarea {
+.board-compose-sticky textarea,
+.board-dig-sticky textarea,
+.board-return input {
   width: 100%;
   resize: vertical;
-  min-height: 4.5rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--control-radius);
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: rgba(255, 252, 246, 0.9);
+  background: #fff;
+  color: var(--ink);
+}
+
+.board-compose-sticky textarea {
+  min-height: 4.5rem;
+}
+
+.board-compose-sticky textarea:focus,
+.board-dig-sticky textarea:focus,
+.board-return input:focus {
+  outline: 2px solid #1a202c;
+  outline-offset: 1px;
+  border-color: #1a202c;
+  box-shadow: 0 0 0 4px #ffff00;
 }
 
 .board-dig-sticky {
@@ -358,13 +367,13 @@ a.board-msg-link--task {
   gap: 0.55rem;
   padding: 0.85rem;
   max-height: min(70vh, 540px);
-  border-radius: 3px 3px 16px 3px;
-  background: linear-gradient(165deg, #fff6c8 0%, #f3e07a 100%);
-  border: 1px solid #d4b84a;
-  box-shadow: 1px 2px 8px rgba(26, 58, 47, 0.1);
+  border-radius: var(--card-radius);
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   align-self: start;
   position: sticky;
-  top: 0.5rem;
+  top: 4.5rem;
 }
 
 @media (max-width: 720px) {
@@ -384,7 +393,7 @@ a.board-msg-link--task {
 
 .board-dig-head .section-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .board-dig-thread {
@@ -399,18 +408,9 @@ a.board-msg-link--task {
 .board-sticky--dig {
   width: 100%;
   transform: none;
-  background: rgba(255, 253, 240, 0.85);
-  border: 1px solid rgba(212, 184, 74, 0.5);
-  box-shadow: 1px 2px 6px rgba(26, 58, 47, 0.08);
-}
-
-.board-dig-sticky textarea {
-  width: 100%;
-  resize: vertical;
-  padding: 0.55rem 0.65rem;
-  border-radius: var(--control-radius);
-  border: 1px solid #c9ad45;
-  background: rgba(255, 252, 246, 0.95);
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  box-shadow: none;
 }
 
 .board-return {
@@ -419,16 +419,28 @@ a.board-msg-link--task {
   gap: 0.4rem;
   align-items: center;
   padding-top: 0.25rem;
-  border-top: 1px dashed rgba(26, 58, 47, 0.15);
+  border-top: 1px solid #edf2f7;
 }
 
 .board-return input {
   flex: 1;
   min-width: 10rem;
-  padding: 0.45rem 0.6rem;
+  resize: none;
+}
+
+.board-return button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
   border-radius: var(--control-radius);
-  border: 1px solid #c9ad45;
-  background: rgba(255, 252, 246, 0.95);
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+
+.board-return button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .board-sel-menu {
@@ -438,13 +450,30 @@ a.board-msg-link--task {
   display: flex;
   gap: 0.25rem;
   padding: 0.35rem;
-  background: #fffdf8;
+  background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
-  box-shadow: 0 4px 12px rgba(26, 58, 47, 0.08);
+  box-shadow: var(--shadow);
+}
+
+.board-sel-menu button {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #1a202c;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.board-sel-menu button:hover:not(:disabled) {
+  background: #ffff00;
+  border-color: #c6b800;
+  color: #1a202c;
 }
 
 .board-error {
-  color: var(--should);
+  color: #c53030;
   margin: 0;
 }

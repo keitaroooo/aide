@@ -632,7 +632,7 @@ export function BoardPage() {
     <div className="board-page fade-in" onMouseUp={onMouseUp}>
       <header className="board-head">
         <Link to="/" className="board-back">
-          <img className="brand-mark" src="/icon.svg" alt="" width={22} height={22} />
+          <img className="brand-mark" src="/keitaroooo.svg" alt="" width={22} height={22} />
           ← ホーム
         </Link>
         <h1 className="board-title">
