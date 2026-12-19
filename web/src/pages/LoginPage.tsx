@@ -48,7 +48,10 @@ export function LoginPage() {
   return (
     <div className="login-screen">
       <div className="login-panel card fade-in stack">
-        <h1>Aide</h1>
+        <div className="brand-row">
+          <img className="brand-mark brand-mark-lg" src="/icon.svg" alt="" width={42} height={42} />
+          <h1>Aide</h1>
+        </div>
         <p className="muted" style={{ margin: 0 }}>
           {AIDE_ROLE}
         </p>

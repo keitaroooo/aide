@@ -16,6 +16,8 @@
   --control-radius: 12px;
   --card-radius: 14px;
   --surface: #fffdf8;
+  --mark-yellow: #d4b84a;
+  --mark-green: #2f6f4a;
   --font-display: "Fraunces", "IBM Plex Sans JP", serif;
   --font-body: "IBM Plex Sans JP", sans-serif;
 }
@@ -38,6 +40,7 @@ body {
   color: var(--ink);
   background:
     radial-gradient(900px 480px at 8% -8%, rgba(223, 240, 230, 0.65) 0%, transparent 55%),
+    radial-gradient(720px 380px at 96% -6%, rgba(212, 184, 74, 0.22) 0%, transparent 52%),
     linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
   background-attachment: fixed;
 }
@@ -72,6 +75,39 @@ select {
   font-size: 1.75rem;
   letter-spacing: -0.02em;
   margin: 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.brand-mark {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 8px;
+}
+
+.brand-mark-lg {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 10px;
+}
+
+.home-head {
+  padding-bottom: 0.55rem;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--mark-green), var(--mark-yellow)) 1;
+}
+
+.home-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 .muted {
@@ -370,11 +406,11 @@ a.btn {
 }
 
 .place-todo::before {
-  background: var(--ink);
+  background: var(--mark-green);
 }
 
 .place-want::before {
-  background: var(--someday);
+  background: var(--mark-yellow);
 }
 
 .place-list::before {
@@ -753,7 +789,7 @@ a.btn {
 .login-panel h1 {
   font-family: var(--font-display);
   font-size: 2.4rem;
-  margin: 0 0 0.4rem;
+  margin: 0;
 }
 
 .fade-in {
