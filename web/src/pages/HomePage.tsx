@@ -16,7 +16,6 @@ import { buildTaskFileResolveMap, type TaskFileResolveMap } from "../lib/taskFil
 import { EditableTaskTitle } from "../lib/editableTaskTitle";
 import { localRenameTask, usesLocalFileBoard } from "../lib/localBoard";
 import { nestTasksByParent } from "../lib/homeTasks";
-import { AIDE_ROLE } from "../lib/principle";
 import {
   applyOrds,
   beforeTitleIn,
@@ -947,9 +946,6 @@ export function HomePage() {
     <div className="stack fade-in">
       <header className="home-head">
         <h1>Aide</h1>
-        <p className="muted" style={{ margin: "0.2rem 0 0" }}>
-          {AIDE_ROLE}
-        </p>
       </header>
 
       {notice && (
